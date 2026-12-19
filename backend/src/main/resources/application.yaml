@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: portfolio-mind-ai
+
+server:
+  port: ${SERVER_PORT:8080}
+
+chatbot:
+  name: ${CHATBOT_NAME:PortfolioMind AI}
+  owner: ${CHATBOT_OWNER:Portfolio Owner}

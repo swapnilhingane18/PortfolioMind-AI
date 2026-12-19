@@ -1,0 +1,31 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Java and Maven
+**/target/
+*.class
+*.log
+
+# IDE configuration
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Private knowledge documents
+knowledge/private/
+
+# Local database storage
+postgres-data/
+
+# Private configuration
+application-local.yaml
+application-local.properties
