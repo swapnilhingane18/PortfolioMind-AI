@@ -13,6 +13,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.CannotGetJdbcConnectionException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
@@ -23,7 +25,10 @@ import java.util.List;
 import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -32,7 +37,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {"spring.ai.model.chat=none", "CHATBOT_NAME=Test Assistant"})
+@SpringBootTest(properties = {
+		"spring.ai.model.chat=none",
+		"CHATBOT_NAME=Test Assistant",
+		"spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration"
+})
 @AutoConfigureMockMvc
 class PortfolioAiAssistantApplicationTests {
 
@@ -45,6 +54,9 @@ class PortfolioAiAssistantApplicationTests {
 	@MockitoBean(answers = Answers.CALLS_REAL_METHODS)
 	ChatModel chatModel;
 
+	@MockitoBean
+	JdbcTemplate jdbcTemplate;
+
 	@Test
 	void contextLoads() {
 	}
@@ -55,6 +67,41 @@ class PortfolioAiAssistantApplicationTests {
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
 						{"status":"UP","application":"Test Assistant"}
+						""", JsonCompareMode.STRICT));
+	}
+
+	@Test
+	void databaseIsHealthyWithVectorEnabled() throws Exception {
+		when(jdbcTemplate.queryForObject(contains("pg_catalog.pg_extension WHERE extname = 'vector'"),
+				eq(Boolean.class))).thenReturn(true);
+
+		mvc.perform(get("/api/health/database"))
+				.andExpect(status().isOk())
+				.andExpect(content().json("""
+						{"status":"UP","pgvector":"ENABLED"}
+						""", JsonCompareMode.STRICT));
+	}
+
+	@Test
+	void missingVectorExtensionReturnsUnavailable() throws Exception {
+		when(jdbcTemplate.queryForObject(anyString(), eq(Boolean.class))).thenReturn(false);
+
+		mvc.perform(get("/api/health/database"))
+				.andExpect(status().isServiceUnavailable())
+				.andExpect(content().json("""
+						{"status":"DOWN","pgvector":"DISABLED"}
+						""", JsonCompareMode.STRICT));
+	}
+
+	@Test
+	void databaseConnectionFailureHidesInternalDetails() throws Exception {
+		when(jdbcTemplate.queryForObject(anyString(), eq(Boolean.class)))
+				.thenThrow(new CannotGetJdbcConnectionException("Private connection details"));
+
+		mvc.perform(get("/api/health/database"))
+				.andExpect(status().isServiceUnavailable())
+				.andExpect(content().json("""
+						{"status":"DOWN","pgvector":"UNKNOWN"}
 						""", JsonCompareMode.STRICT));
 	}
 
