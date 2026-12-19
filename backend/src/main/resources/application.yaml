@@ -11,6 +11,11 @@ spring:
         api-key: ${GEMINI_API_KEY:}
         chat:
           model: ${GEMINI_MODEL:gemini-3.6-flash}
+        embedding:
+          api-key: ${GEMINI_API_KEY:}
+          text:
+            model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+            dimensions: ${GEMINI_EMBEDDING_DIMENSIONS:768}
 
 server:
   port: ${SERVER_PORT:8080}

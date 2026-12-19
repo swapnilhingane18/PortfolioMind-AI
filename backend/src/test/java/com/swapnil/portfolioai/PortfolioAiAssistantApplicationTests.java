@@ -9,6 +9,7 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -39,8 +40,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = {
 		"spring.ai.model.chat=none",
+		"spring.ai.model.embedding.text=none",
 		"CHATBOT_NAME=Test Assistant",
-		"spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration"
+		"spring.autoconfigure.exclude=org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
+				+ "org.springframework.ai.model.google.genai.autoconfigure.embedding.GoogleGenAiEmbeddingConnectionAutoConfiguration"
 })
 @AutoConfigureMockMvc
 class PortfolioAiAssistantApplicationTests {
@@ -53,6 +56,9 @@ class PortfolioAiAssistantApplicationTests {
 
 	@MockitoBean(answers = Answers.CALLS_REAL_METHODS)
 	ChatModel chatModel;
+
+	@MockitoBean
+	EmbeddingModel embeddingModel;
 
 	@MockitoBean
 	JdbcTemplate jdbcTemplate;
