@@ -1,18 +1,29 @@
 spring:
   application:
     name: portfolio-mind-ai
+
   datasource:
     url: jdbc:postgresql://${DB_HOST:127.0.0.1}:${DB_PORT:5433}/${DB_NAME:portfolio_ai}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    clean-disabled: true
+
   ai:
     google:
       genai:
         api-key: ${GEMINI_API_KEY:}
+
         chat:
           model: ${GEMINI_MODEL:gemini-3.6-flash}
+
         embedding:
           api-key: ${GEMINI_API_KEY:}
+
           text:
             model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
             dimensions: ${GEMINI_EMBEDDING_DIMENSIONS:768}
@@ -23,6 +34,7 @@ server:
 chatbot:
   name: ${CHATBOT_NAME:PortfolioMind AI}
   owner: ${CHATBOT_OWNER:Portfolio Owner}
+
   chunking:
     size: ${CHUNK_SIZE:200}
     overlap: ${CHUNK_OVERLAP:30}
