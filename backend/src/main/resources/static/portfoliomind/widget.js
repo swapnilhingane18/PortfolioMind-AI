@@ -65,7 +65,7 @@
       <form><textarea rows="1" maxlength="2000" aria-label="Message" placeholder="Ask a question..."></textarea>
         <button id="send" aria-label="Send message" disabled><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.2"/></svg></button>
       </form>
-      <small>Powered by PortfolioMind AI &middot; Check important details</small>
+      <small>AI answers may be inaccurate. Chats are stored. Avoid sensitive details.</small>
     </footer>
   </section>`;
   const el = sel => root.querySelector(sel);
@@ -164,7 +164,7 @@
       if (names.length) {
         const cite = document.createElement('div');
         cite.className = 'source';
-        cite.textContent = 'Sources · ' + names.join(', ');
+        cite.textContent = 'Retrieved from · ' + names.join(', ');
         log.append(cite);
       }
       status();

@@ -22,7 +22,7 @@ spring:
         api-key: ${GEMINI_API_KEY:}
 
         chat:
-          model: ${GEMINI_MODEL:gemini-3.6-flash}
+          model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
 
         embedding:
           api-key: ${GEMINI_API_KEY:}
