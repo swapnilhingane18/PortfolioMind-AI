@@ -23,3 +23,6 @@ server:
 chatbot:
   name: ${CHATBOT_NAME:PortfolioMind AI}
   owner: ${CHATBOT_OWNER:Portfolio Owner}
+  chunking:
+    size: ${CHUNK_SIZE:200}
+    overlap: ${CHUNK_OVERLAP:30}
