@@ -1,0 +1,14 @@
+**
+!.mvn/
+!.mvn/**
+!mvnw
+!pom.xml
+!src/
+!src/main/
+!src/main/**
+**/.env*
+**/application-local.*
+**/knowledge/private/**
+**/*.pem
+**/*.key
+**/*.p12

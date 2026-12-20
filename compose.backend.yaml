@@ -1,0 +1,67 @@
+# Overlay only. Use with -f compose.yaml -f compose.backend.yaml
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    depends_on:
+      pgvector:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${BACKEND_HOST_PORT:-8082}:8080"
+    environment:
+      SERVER_PORT: "8080"
+      DB_HOST: pgvector
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-portfolio_ai}
+      DB_USERNAME: ${DB_USERNAME:-portfolio_user}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the project .env}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?Set GEMINI_API_KEY in the project .env}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      GEMINI_EMBEDDING_DIMENSIONS: "768"
+      CHATBOT_NAME: ${CHATBOT_NAME:-PortfolioMind AI}
+      CHATBOT_OWNER: ${CHATBOT_OWNER:-Portfolio Owner}
+      WIDGET_ALLOWED_ORIGINS: ${WIDGET_ALLOWED_ORIGINS:-}
+      AI_FALLBACK_ENABLED: ${AI_FALLBACK_ENABLED:-false}
+      AI_FALLBACK_MODEL: ${AI_FALLBACK_MODEL:-}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-10000}
+      AI_MAX_ATTEMPTS: ${AI_MAX_ATTEMPTS:-2}
+      AI_RETRY_DELAY_SECONDS: ${AI_RETRY_DELAY_SECONDS:-1.0}
+      MEMORY_ENABLED: ${MEMORY_ENABLED:-true}
+      MEMORY_WINDOW_SIZE: ${MEMORY_WINDOW_SIZE:-10}
+      MEMORY_EXPIRY_HOURS: ${MEMORY_EXPIRY_HOURS:-24}
+      MEMORY_CLEANUP_ENABLED: ${MEMORY_CLEANUP_ENABLED:-false}
+      MEMORY_CLEANUP_BATCH_SIZE: ${MEMORY_CLEANUP_BATCH_SIZE:-100}
+      AI_RATE_LIMIT_ENABLED: ${AI_RATE_LIMIT_ENABLED:-true}
+      AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-30}
+      CHUNK_SIZE: ${CHUNK_SIZE:-200}
+      CHUNK_OVERLAP: ${CHUNK_OVERLAP:-30}
+      KNOWLEDGE_PATH: /app/knowledge
+      KNOWLEDGE_SYNC_ENABLED: ${KNOWLEDGE_SYNC_ENABLED:-false}
+      KNOWLEDGE_SYNC_MAX_FILES: ${KNOWLEDGE_SYNC_MAX_FILES:-25}
+      INGEST_ENABLED: "false"
+    volumes:
+      - type: bind
+        source: ${WIDGET_KNOWLEDGE_DIR:-./knowledge/samples}
+        target: /app/knowledge
+        read_only: true
+        bind:
+          create_host_path: false
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /api/health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3; head -n1 <&3 | grep -q ' 200 '"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  widget-preview:
+    image: nginx:alpine
+    profiles: ["preview"]
+    ports:
+      - "127.0.0.1:5501:80"
+    volumes:
+      - ./examples/external-widget:/usr/share/nginx/html:ro

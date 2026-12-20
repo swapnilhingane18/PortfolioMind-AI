@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PortfolioMind | External widget preview</title>
+<style>
+body{margin:0;background:#faf8ee;color:#14142c;font:17px/1.6 system-ui,sans-serif}
+main{max-width:620px;width:calc(100% - 510px);margin:12vh 0 0 7vw}
+small{font-weight:800;text-transform:uppercase;letter-spacing:2px}
+h1{font-size:clamp(44px,6vw,94px);letter-spacing:-.065em;line-height:1;margin:28px 0}
+span{color:#4445da}p{max-width:430px;color:#454550}
+code{font-size:14px} @media(max-width:900px){main{width:82vw}}
+</style>
+</head>
+<body>
+<main>
+<small>PortfolioMind / External website</small>
+<h1>Ask about<br><span>Alex Morgan.</span></h1>
+<p>This page runs on port 5501. The chat widget and API run on port 8082.</p>
+<p>Ask about Alex’s skills, then try “Which of those are backend technologies?”</p>
+<code id="state">Loading the widget…</code>
+</main>
+<script>
+const widget = document.createElement('script');
+widget.src = 'http://127.0.0.1:8082/portfoliomind/widget.js';
+widget.dataset.owner = 'Alex Morgan';
+widget.dataset.title = 'Ask Alex';
+widget.dataset.label = 'Ask Alex';
+widget.dataset.open = 'true';
+const state = document.getElementById('state');
+widget.onload = () => { state.textContent = 'Widget loaded. Send a question to check the API.'; };
+widget.onerror = () => { state.textContent = 'Cannot load the widget. Check the backend on port 8082.'; };
+document.body.append(widget);
+</script>
+</body>
+</html>
