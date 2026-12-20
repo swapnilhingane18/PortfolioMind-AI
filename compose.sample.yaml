@@ -1,0 +1,53 @@
+# Standalone local demo. Never combine with the development Compose files.
+name: portfoliomind-sample
+services:
+  sample-db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: sample_ai
+      POSTGRES_USER: sample_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - sample_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "sample_user", "-d", "sample_ai"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  sample-api:
+    build: ./backend
+    depends_on:
+      sample-db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8083:8080"
+    environment:
+      SERVER_PORT: "8080"
+      DB_HOST: sample-db
+      DB_PORT: "5432"
+      DB_NAME: sample_ai
+      DB_USERNAME: sample_user
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?Set GEMINI_API_KEY in .env}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_EMBEDDING_MODEL: gemini-embedding-001
+      GEMINI_EMBEDDING_DIMENSIONS: "768"
+      AI_FALLBACK_ENABLED: ${AI_FALLBACK_ENABLED:-false}
+      AI_FALLBACK_MODEL: ${AI_FALLBACK_MODEL:-gemini-3.1-flash-lite}
+      KNOWLEDGE_PATH: /app/sample
+      KNOWLEDGE_SYNC_ENABLED: "false"
+      INGEST_ENABLED: "true"
+      INGEST_FILE: profile.md
+      MEMORY_EXPIRY_HOURS: "24"
+      MEMORY_CLEANUP_ENABLED: "false"
+    volumes:
+      - type: bind
+        source: ./knowledge/samples/profile.md
+        target: /app/sample/profile.md
+        read_only: true
+        bind:
+          create_host_path: false
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  sample_data:
