@@ -1,0 +1,75 @@
+name: PortfolioMind CI
+
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfoliomind-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      # Disposable runner only. Never supply a real Gemini key here.
+      GEMINI_API_KEY: ci-placeholder
+      DB_HOST: 127.0.0.1
+      DB_PORT: '55432'
+      DB_NAME: portfolio_ai
+      DB_USERNAME: portfolio_user
+      DB_PASSWORD: disposable-ci-only
+      BACKEND_HOST_PORT: '8082'
+      WIDGET_ALLOWED_ORIGINS: http://127.0.0.1:5501
+      KNOWLEDGE_SYNC_ENABLED: 'false'
+      MEMORY_CLEANUP_ENABLED: 'false'
+      INGEST_ENABLED: 'false'
+      COMPOSE_FILE: compose.yaml:compose.backend.yaml
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Check widget and Compose configuration
+        run: |
+          node --check backend/src/main/resources/static/portfoliomind/widget.js
+          mkdir -p knowledge/samples
+          docker compose config --quiet
+
+      # The packaged application applies Flyway migrations before the JDBC tests.
+      - name: Build and start backend with disposable pgvector
+        run: docker compose up --build -d --wait --wait-timeout 150 backend
+
+      - name: Verify database health and served widget
+        run: |
+          base=http://127.0.0.1:8082
+          curl -fsS --max-time 10 "$base/api/health/database" -o "$RUNNER_TEMP/health.json"
+          jq -e '.status == "UP" and .pgvector == "ENABLED"' "$RUNNER_TEMP/health.json"
+          curl -fsS --max-time 10 "$base/portfoliomind/widget.js" -o "$RUNNER_TEMP/widget.js"
+          cmp backend/src/main/resources/static/portfoliomind/widget.js "$RUNNER_TEMP/widget.js"
+
+      - name: Run Maven checks including conversation and cleanup database tests
+        working-directory: backend
+        run: sh ./mvnw -B -ntp -DliveConversation=true -DliveCleanup=true verify
+
+      - name: Show service diagnostics on failure
+        if: failure()
+        run: docker compose logs --tail 80 backend pgvector
+
+      - name: Stop CI containers
+        if: always()
+        run: docker compose down
