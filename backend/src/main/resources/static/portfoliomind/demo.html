@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alex Morgan · PortfolioMind demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f8fd;color:#171934;font-family:system-ui,sans-serif;min-height:100vh;background-image:radial-gradient(ellipse at 92% 80%,#e1e1fc,transparent 60%)}
+body:before{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(#cbcae1 1px,transparent 1px) 0 0/20px 20px;mask-image:linear-gradient(105deg,transparent 35%,black)}
+header{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:-.6px;padding:30px 6vw;font-size:20px}
+header svg{width:33px;height:33px} header span{font-weight:500;letter-spacing:0;color:#565875;font-size:13px;border-left:1px solid #cccfe2;padding-left:14px}
+main{margin:clamp(25px,10vh,130px) 0 45px 7vw;width:min(620px,calc(90vw - 445px));position:relative}
+.tag{font-size:12px;font-weight:700;letter-spacing:2px;color:#484bc5;display:flex;align-items:center;gap:12px}
+.tag:before{content:'';width:26px;height:2px;background:currentColor}
+h1{font-size:clamp(48px,6.7vw,98px);letter-spacing:-.075em;line-height:1.02;margin:23px 0 25px;font-weight:750}
+em{font-style:normal;color:#4445da}
+p{font-size:clamp(17px,1.6vw,23px);color:#555972;line-height:1.55;max-width:500px;letter-spacing:-.3px}
+ul{list-style:none;padding:0;display:flex;gap:9px;flex-wrap:wrap;margin:26px 0 46px}
+li{padding:6px 13px;font-size:14px;border:1px solid #d9daeb;background:#ffffffa6;border-radius:20px}
+aside{border-left:3px solid #a4a4eb;padding-left:16px;max-width:470px;color:#565875;font-size:15px;line-height:1.6}
+strong{color:#252750;display:block;margin-bottom:4px}
+@media(max-width:890px){main{width:85vw} h1{font-size:clamp(49px,10vw,81px)}}
+</style>
+</head>
+<body>
+<header><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#4445da"/><path d="M8 24V12l10 8 10-8v12" stroke="white" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>PortfolioMind<span>Live demo</span></header>
+<main>
+<div class="tag">SAMPLE PORTFOLIO</div>
+<h1>Hi, I’m<br><em>Alex Morgan.</em></h1>
+<p>Java full stack developer based in Pune. I build web applications and AI tools.</p>
+<ul><li>Java</li><li>Spring Boot</li><li>PostgreSQL</li><li>React</li></ul>
+<aside><strong>Try a follow-up</strong>Ask about my technical skills. Then ask “Which of those are Java backend technologies?” and check the source under the reply.</aside>
+</main>
+<script defer src="widget.js" data-owner="Alex Morgan" data-title="Ask Alex" data-open="true" data-label="Ask Alex"></script>
+</body>
+</html>
