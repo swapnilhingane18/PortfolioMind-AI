@@ -50,7 +50,12 @@ class RagServiceTest {
 
         ragService = new RagService(
                 searchService,
-                builder,
+                new AiGenerationService(
+                        builder,
+                        "primary-test-model",
+                        false,
+                        ""
+                ),
                 resource,
                 FALLBACK
         );
