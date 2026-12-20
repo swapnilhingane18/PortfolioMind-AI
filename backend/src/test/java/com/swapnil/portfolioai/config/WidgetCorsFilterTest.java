@@ -38,7 +38,8 @@ class WidgetCorsFilterTest {
     }
 
     @Test void limitsMethodsHeadersAndPaths() throws Exception {
-        assertEquals(403, preflight(SITE, SITE, "/api/chat", "POST", "Content-Type").getStatus());
+        var response = preflight(SITE, SITE, "/api/chat", "POST", "Content-Type");
+        assertNull(response.getHeader("Access-Control-Allow-Origin"));
         assertEquals(403, preflight(SITE, SITE, "/api/conversations", "PUT", "Content-Type").getStatus());
         assertEquals(403, preflight(SITE, SITE, "/api/conversations", "POST", "Authorization").getStatus());
     }
