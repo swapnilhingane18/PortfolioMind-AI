@@ -19,3 +19,10 @@
 - [x] Save approved text and branding with the index. Test owner authorization, legacy recovery and failure handling. All 63 affected tests passed using a disposable pgvector database and no live Gemini calls.
 - [x] Verify import, publish, lock, reload, editing after restart and safe text rendering in Chrome at desktop and mobile widths.
 - [x] Copy the embed snippet and test settings and chat on a second local origin with mocked Gemini responses.
+
+## Phase 5 · Project documentation
+
+- [x] Document setup, architecture, customization, integration, privacy, troubleshooting and limitations. Check instructions against the implementation, local links and Compose configuration.
+- [x] Add contribution and security guides and a proposed MIT license.
+- [ ] Owner to confirm the copyright holder, year and MIT license before adoption.
+- [ ] Confirm a private vulnerability reporting channel before public release.

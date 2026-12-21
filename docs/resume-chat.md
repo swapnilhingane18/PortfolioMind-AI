@@ -37,7 +37,7 @@ The launcher generates a temporary owner token, overriding the configured one fo
 
 1. Open the editor to load your last published text and settings. Edit the text directly or import a text-based PDF (up to 12 pages), UTF-8 TXT or Markdown file, up to 1 MiB. For scans or DOCX, paste the text or export a searchable PDF.
 2. Review the extracted text. Correct reading order and remove private contact details, addresses and confidential information. Use at most 20,000 characters. Keep names and headings with their relevant facts.
-3. Choose a chatbot name, theme, color and welcome message. These settings are public. Confirm and select **Publish & open chatbot**. PostgreSQL stores the approved text, settings, chunks, vectors and hash together. The original upload and unpublished drafts are never archived.
+3. Choose a chatbot name, theme, color and welcome message. These settings are public. Confirm and select **Publish & open chatbot**. PostgreSQL stores the approved text, settings, chunks, vectors and hash together. The application does not archive the original file or save unpublished drafts to the database.
 4. In **Owner preview**, select **Edit profile** to revise the draft or **Visitor view** to test the standalone chat. A failed publish keeps the draft open and leaves the last publication intact. Locking, refreshing or closing the editor clears the token and unsaved edits.
 
 Publishing changed text sends it to Gemini for embedding and expires previous sessions. Old messages remain stored until cleanup. Already open tabs may still show earlier replies. Changing only the settings with an unchanged index skips embedding and keeps active chats.

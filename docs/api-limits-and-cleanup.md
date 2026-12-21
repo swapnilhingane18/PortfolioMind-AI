@@ -1,19 +1,20 @@
 # Request limits and conversation retention
 
-Optional settings for the root .env file, with defaults shown:
+Spring Boot reads these settings with the following defaults.
 
 ```dotenv
 AI_RATE_LIMIT_ENABLED=true
 AI_REQUESTS_PER_MINUTE=30
+AI_GLOBAL_REQUESTS_PER_MINUTE=120
 MEMORY_CLEANUP_ENABLED=false
 MEMORY_CLEANUP_BATCH_SIZE=100
 ```
 
-Restart Spring Boot to change these settings.
+The [owner Compose file](../compose.resume.yaml) reads both numeric request limits from the root `.env`. It leaves rate limiting enabled and explicitly disables scheduled cleanup. Setting `MEMORY_CLEANUP_ENABLED` in `.env` alone cannot override that choice. Review the deletion policy below before changing the service environment. Recreate the API after changing Compose settings. For a directly launched backend, restart Spring Boot.
 
 ## Local request budget
 
-Each server instance counts all POST requests per remote address, including session creation and invalid requests. GET, DELETE and OPTIONS remain available. When a minute is full, the server returns HTTP 429 with a Retry-After delay in seconds. Counters reset at the next minute boundary or on restart. Once 10,000 distinct addresses have been counted, new addresses must wait for the next window.
+The filter counts POST requests, including session creation, profile updates and invalid requests. The default budgets allow 30 per remote address and 120 across the instance each minute. When either budget is exhausted, the server returns HTTP 429 with a `Retry-After` delay in seconds. GET, DELETE and OPTIONS remain available. Counters reset at the next minute boundary or on restart. The filter tracks at most 10,000 distinct addresses per window.
 
 This is intended for a single process. Two active instances, including local ports 8080 and 8081, have separate budgets. A fixed window can admit bursts across the boundary. AI calls, embeddings and retries inside a request are not counted individually. Set independent provider spending limits before public use. Behind a proxy, verify the actual remote address seen by the application. Never trust an arbitrary client-supplied forwarding header. For multiple replicas use a shared gateway or distributed rate limiter.
 
@@ -31,7 +32,7 @@ Leave cleanup disabled until the retention policy is appropriate for the data. T
 
 ## Verification
 
-Run from backend with PostgreSQL running and your existing configuration:
+Run from `backend` with a disposable PostgreSQL database configured as described in [Contributing](../CONTRIBUTING.md#run-relevant-checks).
 
 ```powershell
 .\mvnw.cmd "-Dtest=ApiRateLimitFilterTest,ExpiredConversationCleanupIntegrationTest" "-DliveCleanup=true" test
