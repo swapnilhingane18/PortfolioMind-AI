@@ -6,6 +6,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -13,13 +15,15 @@ import java.io.IOException;
 import java.time.Clock;
 
 @Component
+@Order(Ordered.HIGHEST_PRECEDENCE + 60)
 @ConditionalOnProperty(name = "AI_RATE_LIMIT_ENABLED", havingValue = "true", matchIfMissing = true)
 public class ApiRateLimitFilter extends OncePerRequestFilter {
     private final MinuteBudget budget;
 
     @org.springframework.beans.factory.annotation.Autowired
-    public ApiRateLimitFilter(@Value("${AI_REQUESTS_PER_MINUTE:30}") int limit) {
-        this(new MinuteBudget(Clock.systemUTC(), limit, 10000));
+    public ApiRateLimitFilter(@Value("${AI_REQUESTS_PER_MINUTE:30}") int limit,
+            @Value("${AI_GLOBAL_REQUESTS_PER_MINUTE:120}") int globalLimit) {
+        this(new MinuteBudget(Clock.systemUTC(), limit, 10000, globalLimit));
     }
 
     ApiRateLimitFilter(MinuteBudget budget) {
@@ -28,7 +32,7 @@ public class ApiRateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        // All current POST routes create sessions or generate answers.
+        // POST routes create sessions, generate answers or process profile changes.
         // Avoid matching raw URLs, which can have multiple equivalent encodings.
         return !"POST".equalsIgnoreCase(request.getMethod());
     }

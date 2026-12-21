@@ -4,6 +4,7 @@ import com.swapnil.portfolioai.dto.ChatRequest;
 import com.swapnil.portfolioai.dto.ChatResponse;
 import com.swapnil.portfolioai.service.ChatService;
 import jakarta.validation.Valid;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -19,6 +20,8 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api")
+// Owner-managed installations serve grounded questions only.
+@ConditionalOnProperty(name = "resume.enabled", havingValue = "false", matchIfMissing = true)
 public class ChatController {
 
     private final ChatService chatService;

@@ -2,10 +2,7 @@ package com.swapnil.portfolioai.owner;
 
 import com.swapnil.portfolioai.service.DocumentIngestionService;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.Map;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
@@ -19,14 +16,11 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/owner/resume")
 @ConditionalOnProperty(name = "resume.enabled", havingValue = "true")
 public class ResumeController {
-    private final byte[] secret;
+    private final OwnerAccess access;
     private final DocumentIngestionService ingestion;
 
-    public ResumeController(@Value("${RESUME_OWNER_TOKEN:}") String token, DocumentIngestionService ingestion) {
-        if (!token.matches("[0-9a-f]{64}")) {
-            throw new IllegalArgumentException("Start the resume editor with a random 32-byte owner token");
-        }
-        this.secret = token.getBytes(StandardCharsets.UTF_8);
+    public ResumeController(OwnerAccess access, DocumentIngestionService ingestion) {
+        this.access = access;
         this.ingestion = ingestion;
     }
 
@@ -41,7 +35,7 @@ public class ResumeController {
     @PostMapping(value = "/extract", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> extract(@RequestHeader(value="X-Owner-Token", required=false) String token,
             @RequestParam("file") MultipartFile file) {
-        if (!authorized(token)) return error(403, "Reopen the editor from the owner launcher.");
+        if (!access.authorized(token)) return error(403, "A valid owner token is required.");
         try {
             return ok(Map.of("text", ResumeReader.extract(file)));
         } catch (IllegalArgumentException ex) {
@@ -58,7 +52,7 @@ public class ResumeController {
     @PostMapping(value = "/publish", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> publish(@RequestHeader(value="X-Owner-Token", required=false) String token,
             @RequestBody Draft draft) {
-        if (!authorized(token)) return error(403, "Reopen the editor from the owner launcher.");
+        if (!access.authorized(token)) return error(403, "A valid owner token is required.");
         String text;
         try {
             text = ResumeReader.clean(draft.text());
@@ -71,10 +65,6 @@ public class ResumeController {
         } catch (RuntimeException ex) {
             return error(503, "Could not index this profile. Check the database and Gemini settings, then retry.");
         }
-    }
-
-    private boolean authorized(String token) {
-        return token != null && MessageDigest.isEqual(secret, token.getBytes(StandardCharsets.UTF_8));
     }
 
     private ResponseEntity<?> ok(Map<String, ?> data) {

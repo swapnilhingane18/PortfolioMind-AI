@@ -4,15 +4,29 @@ import com.google.genai.Client;
 import com.google.genai.types.HttpOptions;
 import com.google.genai.types.HttpRetryOptions;
 
+import org.springframework.ai.google.genai.embedding.GoogleGenAiEmbeddingConnectionDetails;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.retry.RetryTemplate;
 import org.springframework.util.Assert;
 
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(name = "GEMINI_API_KEY")
 public class GeminiClientConfig {
+
+    // Spring AI otherwise creates a second SDK client with independent timeout and retry settings.
+    @Bean
+    GoogleGenAiEmbeddingConnectionDetails embeddingConnection(Client googleGenAiClient) {
+        return GoogleGenAiEmbeddingConnectionDetails.builder().genAiClient(googleGenAiClient).build();
+    }
+
+    // Only the SDK retries requests. Avoid multiplying attempts or logging provider error bodies.
+    @Bean
+    RetryTemplate retryTemplate() {
+        return new RetryTemplate(failure -> false);
+    }
 
     @Bean(destroyMethod = "close")
     public Client googleGenAiClient(

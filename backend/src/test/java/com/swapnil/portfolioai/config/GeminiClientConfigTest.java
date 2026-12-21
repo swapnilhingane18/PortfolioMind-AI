@@ -1,6 +1,8 @@
 package com.swapnil.portfolioai.config;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.retry.TransientAiException;
+import org.springframework.core.retry.RetryException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -64,6 +66,18 @@ class GeminiClientConfigTest {
                 "test-key", 10000, 2, 1.0)) {
 
             assertNotNull(client);
+            assertSame(client, config.embeddingConnection(client).getGenAiClient());
         }
+    }
+
+    @Test
+    void sdkIsTheOnlySourceOfRetries() {
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        var failure = assertThrows(RetryException.class, () -> config.retryTemplate().execute(() -> {
+            calls.incrementAndGet();
+            throw new TransientAiException("test");
+        }));
+        assertInstanceOf(TransientAiException.class, failure.getCause());
+        assertEquals(1, calls.get());
     }
 }

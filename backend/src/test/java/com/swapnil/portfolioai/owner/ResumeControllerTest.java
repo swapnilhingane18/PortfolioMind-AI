@@ -11,14 +11,14 @@ import static org.mockito.Mockito.*;
 class ResumeControllerTest {
     private static final String TOKEN = "a".repeat(64);
     private final DocumentIngestionService service = mock(DocumentIngestionService.class);
-    private final ResumeController api = new ResumeController(TOKEN, service);
+    private final ResumeController api = new ResumeController(new OwnerAccess(TOKEN), service);
 
     private MockMultipartFile file(String name, String text) {
         return new MockMultipartFile("file", name, "text/plain", text.getBytes(StandardCharsets.UTF_8));
     }
 
     @Test void requiresOwner() {
-        assertThrows(IllegalArgumentException.class, () -> new ResumeController("", service));
+        assertThrows(IllegalArgumentException.class, () -> new OwnerAccess(""));
         assertEquals(403, api.extract(null, file("cv.md","Java")).getStatusCode().value());
         assertEquals(403, api.publish("b".repeat(64), new ResumeController.Draft("Java")).getStatusCode().value());
         verifyNoInteractions(service);
@@ -32,7 +32,9 @@ class ResumeControllerTest {
 
     @Test void refusesInvalidFilesAndDrafts() {
         for (var bad : new MockMultipartFile[]{file("cv.docx","abc"), file("cv.pdf","broken"),
-                file("cv.txt","   "), file("cv.md","x".repeat(1048577))}) {
+                file("cv.txt","   "), file("cv.md","x".repeat(1048577)),
+                file("cv.md","%PDF-1.4"), file("cv.txt","Java\0"),
+                new MockMultipartFile("file", "cv.txt", "text/plain", new byte[]{(byte) 0xff})}) {
             assertEquals(400, api.extract(TOKEN, bad).getStatusCode().value());
         }
         for (String text : new String[]{" ", null, "x".repeat(20001)}) {
