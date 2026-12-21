@@ -76,7 +76,21 @@
   launch.innerHTML = mark;
   launch.append(cfg.label || 'Ask AI');
   el('#title').textContent = title;
-  el('#hello').textContent = cfg.welcome || 'Hi! I can answer questions about ' + owner + ' using the portfolio. What would you like to know?';
+  let ready = '';
+  if (location.pathname === '/portfoliomind/ask.html') {
+    try {
+      const key = 'portfoliomind:publish';
+      const receipt = JSON.parse(sessionStorage.getItem(key));
+      sessionStorage.removeItem(key);
+      const age = Date.now() - receipt?.at;
+      if (age >= 0 && age < 60000 && ['INSERTED','UPDATED','SKIPPED'].includes(receipt.result)) {
+        ready = receipt.result === 'SKIPPED'
+          ? 'Your profile is up to date. Ask me about your skills, projects or education.'
+          : 'Your profile is ready! Ask me about your skills, projects or education.';
+      }
+    } catch { /* Use the normal welcome if tab storage is unavailable. */ }
+  }
+  el('#hello').textContent = ready || cfg.welcome || 'Hi! I can answer questions about ' + owner + ' using the portfolio. What would you like to know?';
   let session = null, busy = false;
   const storageKey = 'portfoliomind:' + endpoint + ':' + owner;
   function remember(value) {
@@ -109,7 +123,20 @@
   function bubble(text,user = false) {
     const item = document.createElement('div');
     item.className = user ? 'bubble user' : 'bubble';
-    item.textContent = text;
+    if (user || typeof text !== 'string') {
+      item.textContent = text;
+    } else {
+      const lines = text.replace(/^[ \t]*[-*][ \t]+/gm, '• ');
+      for (const part of lines.split(/(\*\*[^*\n]+\*\*)/g)) {
+        if (part.length > 4 && part.startsWith('**') && part.endsWith('**')) {
+          const strong = document.createElement('strong');
+          strong.textContent = part.slice(2, -2);
+          item.append(strong);
+        } else {
+          item.append(part);
+        }
+      }
+    }
     log.append(item);
     return item;
   }
@@ -221,6 +248,8 @@
   };
   el('form').onsubmit = e => { e.preventDefault(); send(); };
   try {
+    // Start the owner preview fresh. Existing server-side conversations are untouched.
+    if (ready) sessionStorage.removeItem(storageKey);
     const saved = JSON.parse(sessionStorage.getItem(storageKey));
     if (valid(saved)) session = saved;
   } catch { /* Start fresh. */ }

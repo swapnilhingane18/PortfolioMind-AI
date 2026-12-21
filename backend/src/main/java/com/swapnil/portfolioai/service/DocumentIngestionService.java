@@ -101,6 +101,25 @@ public class DocumentIngestionService {
         // Extract document text
         String content = loaderService.loadDocument(file);
 
+        return index(source, fileName, fileType, fileHash, content, false);
+    }
+
+    // Owner uploads never use a client-supplied filename or the filesystem.
+    public synchronized IngestionResult publishResume(String text) {
+        Assert.hasText(text, "Resume text is required");
+        String content = text.strip();
+        Assert.isTrue(content.length() <= 20000 && content.indexOf(0) < 0, "Invalid resume");
+        try {
+            String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(content.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            return index("profile.md", "profile.md", "md", hash, content, true);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    private IngestionResult index(String source, String fileName, String fileType,
+            String fileHash, String content, boolean resume) {
         // Divide document into overlapping chunks
         List<DocumentChunk> chunks =
                 chunkingService.chunkDocument(source, content);
@@ -141,7 +160,9 @@ public class DocumentIngestionService {
         }
 
         // Save document and vectors transactionally
-        UUID documentId = storageService.storeDocument(
+        UUID documentId = resume
+                ? storageService.replaceResume(fileHash, chunks, vectors, embeddingModel)
+                : storageService.storeDocument(
                 source,
                 fileName,
                 fileType,

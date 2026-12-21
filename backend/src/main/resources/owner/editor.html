@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Review your resume · PortfolioMind</title>
+<style>
+:root{font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1a1d36;background:#f6f7fc;--ink:#1a1d36;--accent:#473fd3;--muted:#555e78;--line:#dfe2ee}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+main,header{width:min(1100px,92%);margin:auto}
+header{display:flex;align-items:center;gap:10px;padding:25px 0;border-bottom:1px solid var(--line);font-weight:720;font-size:1.15rem;letter-spacing:-.035em}
+svg{display:block}
+.tag{font-size:.8rem;color:var(--muted);font-weight:500;letter-spacing:0;border-left:1px solid #ccd1e1;margin-left:5px;padding-left:15px}
+main{padding:clamp(28px,5vw,55px) 0}
+h1{font-size:clamp(1.9rem,4vw,2.85rem);letter-spacing:-.05em;line-height:1.15}
+h2{font-size:1.1rem;letter-spacing:-.02em;margin-bottom:10px}
+p,small{color:var(--muted)}
+p{font-size:.92rem}
+small{font-size:.83rem}
+.intro{margin:10px 0 28px;font-size:1rem}
+.grid{display:grid;grid-template-columns:minmax(265px,1fr) minmax(0,2fr);gap:20px;align-items:start}
+aside{display:grid;gap:16px}
+section{background:white;border-radius:18px;border:1px solid var(--line);padding:clamp(18px,2.4vw,28px);box-shadow:0 3px 10px #27265504}
+button,input,textarea{font:inherit;color:inherit}
+button,a{touch-action:manipulation}
+button{border:none;padding:12px 20px;font-weight:650;border-radius:10px;cursor:pointer;color:white;background:var(--accent);font-size:.96rem}
+button:hover:enabled{background:#352dac}
+button:disabled{background:#e8e9f3;color:#646981;cursor:not-allowed}
+button.link{color:var(--accent);background:none;padding:0;font-size:.86rem;margin-top:10px}
+button.link:hover:enabled{background:transparent;text-decoration:underline}
+a{color:var(--accent);font-weight:650}
+:focus-visible{outline:3px solid #7770ee;outline-offset:3px}
+input[type=password],textarea{width:100%;border:1px solid #c7ccde;border-radius:10px;padding:12px;background:white}
+input[type=password]{margin-top:6px}
+.upload{position:relative;display:grid;justify-items:center;gap:5px;padding:24px 8px;margin:16px 0;background:#f8f8ff;border:1.5px dashed #aaa9e7;border-radius:12px;color:var(--accent);text-align:center}
+.upload:focus-within,.upload:hover{background:#efefff;outline:2px solid var(--accent)}
+input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.notice{background:#f0f1ff;border-radius:12px;padding:16px;margin-top:16px;font-size:.9rem}
+.counter{display:flex;gap:5px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+textarea{display:block;min-height:320px;height:40vh;resize:vertical;margin:12px 0 18px;line-height:1.55}
+.check{display:flex;align-items:flex-start;gap:10px;font-size:.93rem;cursor:pointer}
+input[type=checkbox]{flex-shrink:0;width:18px;height:18px;accent-color:var(--accent);margin:3px 0 0}
+.actions{margin-top:18px;display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+#status{overflow-wrap:anywhere}
+#status:not(:empty){margin-top:14px;font-weight:550}
+#status.error{color:#a2253b}
+#status.success{color:#156147}
+[hidden]{display:none!important}
+@media(max-width:780px){.grid{grid-template-columns:1fr}header{padding:16px 0}.actions button{width:100%}textarea{min-height:250px}}
+#preview{position:fixed;inset:0;background:#f6f7fc;display:flex;flex-direction:column}
+#preview nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 4%;background:white;border-bottom:1px solid var(--line);font-size:.9rem}
+#preview iframe{border:0;width:100%;flex:1;min-height:0}
+#preview button{padding:9px 16px}
+body.previewing{overflow:hidden}
+</style>
+</head>
+<body>
+<header>
+<svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#473fd3"/><path d="M8 25V11l10 8 10-8v14" stroke="white" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+PortfolioMind <span class="tag">Owner tools</span>
+</header>
+<main>
+<h1>Review your resume</h1>
+<p class="intro">Choose what your chatbot can share. Nothing is published until you confirm.</p>
+<div class="grid">
+<aside>
+<section>
+<h2>Owner access</h2>
+<div id="manual">
+<label for="token">Owner token</label>
+<input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="Reopen the launcher or enter a token">
+</div>
+<div id="automatic" hidden>
+<p>Owner token loaded for this page.</p>
+<button type="button" class="link" id="change">Use another token</button>
+</div>
+</section>
+<section>
+<h2>Import a resume</h2>
+<p>Choose a file to replace the draft, or paste your text directly into the editor.</p>
+<label class="upload">
+<svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+<strong>Choose a file</strong>
+<small>PDF, TXT or MD · Up to 1 MiB</small>
+<input id="file" type="file" accept=".pdf,.txt,.md" aria-label="Choose a resume file">
+</label>
+<p>The server extracts the text without saving the original file. For scanned PDFs, paste the text manually.</p>
+</section>
+</aside>
+<section>
+<div class="counter">
+<h2><label for="draft">Public profile draft</label></h2>
+<small id="count">0 / 20,000</small>
+</div>
+<p id="hint">Check the extracted text and remove private details such as your home address and personal phone number.</p>
+<textarea id="draft" maxlength="20000" autocomplete="off" spellcheck="false" aria-describedby="hint count" placeholder="Paste your public skills, experience, education and projects here…"></textarea>
+<label class="check"><input id="consent" type="checkbox"><span>I agree to send this text to Gemini for processing and let visitors receive answers based on it.</span></label>
+<div class="actions">
+<button type="button" id="publish" disabled>Publish &amp; open chatbot</button>
+<small>Changes expire prior sessions. Old messages remain stored.</small>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<div class="notice" hidden id="open"><a href="/portfoliomind/ask.html" target="_blank" rel="noopener noreferrer">Open visitor view ↗</a></div>
+</section>
+</div>
+</main>
+<div id="preview" hidden>
+  <nav aria-label="Owner preview">
+    <strong>Owner preview</strong>
+    <a href="/portfoliomind/ask.html" target="_blank" rel="noopener noreferrer">Visitor view ↗</a>
+    <button type="button" id="edit">Edit profile</button>
+  </nav>
+  <div id="chatSlot" style="display:contents"></div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const byId = id => document.getElementById(id);
+  const token = byId('token'), file = byId('file'), draft = byId('draft');
+  const consent = byId('consent'), publish = byId('publish'), status = byId('status');
+  let fromLink = new URLSearchParams(location.hash.slice(1)).get('token') || '';
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  let busy = false, opening = false;
+  const owner = () => fromLink || token.value.trim();
+
+  const preview = byId('preview');
+  function showPreview() {
+    if (!opening) return;
+    const chat = document.createElement('iframe');
+    chat.title = 'Portfolio chatbot';
+    chat.src = '/portfoliomind/ask.html';
+    chat.referrerPolicy = 'no-referrer';
+    byId('chatSlot').replaceChildren(chat);
+    document.querySelector('main').hidden = document.querySelector('header').hidden = true;
+    document.body.classList.add('previewing');
+    preview.hidden = false;
+    byId('edit').focus();
+  }
+  function closePreview() {
+    opening = busy = false;
+    preview.hidden = true;
+    byId('chatSlot').replaceChildren();
+    document.body.classList.remove('previewing');
+    document.querySelector('main').hidden = document.querySelector('header').hidden = false;
+    publish.textContent = 'Publish & open chatbot';
+    edited();
+  }
+  byId('edit').onclick = () => {
+    closePreview();
+    draft.focus();
+    report('Edit your profile, then confirm and publish to update the chatbot.');
+  };
+
+  function render() {
+    byId('manual').hidden = !!fromLink;
+    byId('automatic').hidden = !fromLink;
+    byId('count').textContent = draft.value.length.toLocaleString('en-US') + ' / 20,000';
+    file.disabled = token.disabled = consent.disabled = byId('change').disabled = busy;
+    draft.readOnly = busy;
+    publish.disabled = busy || !consent.checked || !owner() || !draft.value.trim() || draft.value.length > 20000;
+  }
+  function report(text, type = '') {
+    status.textContent = text;
+    status.className = type;
+    if (type === 'error') status.scrollIntoView({block: 'nearest'});
+  }
+  function edited() {
+    consent.checked = false;
+    byId('open').hidden = true;
+    report('');
+    render();
+  }
+  async function request(action, body) {
+    const headers = {'X-Owner-Token': owner()};
+    if (typeof body === 'string') headers['Content-Type'] = 'application/json';
+    const result = await fetch('/owner/resume/' + action, {
+      method: 'POST', body, headers, cache: 'no-store', redirect: 'error'
+    });
+    const data = await result.json().catch(() => null);
+    if (!result.ok || !data || data.error) {
+      throw new Error(data?.error || 'Unable to complete the request. Check your owner token and try again.');
+    }
+    return data;
+  }
+  async function run(message, work) {
+    if (busy) return;
+    if (!owner()) {
+      report('Enter your owner token first.', 'error');
+      token.focus();
+      return;
+    }
+    busy = true;
+    edited();
+    report(message);
+    try { await work(); }
+    catch (error) { report(error.message || 'Request failed. Please try again.', 'error'); }
+    finally { busy = opening; render(); }
+  }
+  byId('change').onclick = () => { fromLink = ''; edited(); token.focus(); };
+  token.oninput = draft.oninput = edited;
+  consent.onchange = render;
+  file.onchange = () => {
+    const selected = file.files[0];
+    file.value = '';
+    if (!selected) return;
+    edited();
+    if (!/\.(pdf|txt|md)$/i.test(selected.name) || !selected.size || selected.size > 1048576) {
+      report('Choose a nonempty PDF, TXT or MD file up to 1 MiB.', 'error');
+      return;
+    }
+    run('Extracting text…', async () => {
+      const form = new FormData();
+      form.append('file', selected);
+      const {text} = await request('extract', form);
+      if (typeof text !== 'string' || !text.trim()) throw new Error('No readable text found. Paste the text manually.');
+      if (text.length > 20000) throw new Error('The extracted text exceeds 20,000 characters. Paste a shorter version.');
+      draft.value = text;
+      draft.focus();
+      report('Text extracted. Review the draft before publishing.');
+    });
+  };
+  publish.onclick = () => {
+    if (publish.disabled) return;
+    publish.textContent = 'Publishing…';
+    run('Publishing your profile…', async () => {
+      const data = await request('publish', JSON.stringify({text: draft.value.trim()}));
+      if (!['INSERTED', 'UPDATED', 'SKIPPED'].includes(data.status) ||
+          !Number.isInteger(data.chunkCount) || data.chunkCount < 1) {
+        throw new Error('Could not confirm a ready profile. Please try again.');
+      }
+      opening = true;
+      publish.textContent = '✓ Profile ready · Opening chatbot…';
+      report(data.status === 'SKIPPED' ? 'Your profile is already up to date.' : 'Your profile was saved.', 'success');
+      byId('open').hidden = false;
+      try {
+        // Only a short-lived result flag crosses pages. Never store the token or draft.
+        sessionStorage.setItem('portfoliomind:publish', JSON.stringify({result:data.status, at:Date.now()}));
+      } catch { /* The in-page confirmation and redirect still work without storage. */ }
+      setTimeout(showPreview, 900);
+    }).finally(() => {
+      if (!opening) publish.textContent = 'Publish & open chatbot';
+    });
+  };
+  window.addEventListener('pagehide', () => { fromLink = token.value = draft.value = ''; closePreview(); });
+  edited();
+})();
+</script>
+</body>
+</html>

@@ -27,6 +27,35 @@ To stop the demo and retain its data, run
 docker compose -p portfoliomind-sample -f compose.sample.yaml down
 ```
 
+## Use your own profile
+
+Use the same root `.env` setup above with your own Gemini key and database password. Use Docker Compose 2.24.4 or newer. You can skip running Alex's sample.
+
+1. Create `knowledge/private/profile.md` with your name, skills and project details. Use only information suitable for public answers. Git ignores this folder, but the profile is sent to Gemini for embedding and retrieved text can appear in answers.
+2. Run the command below. It mounts only this file, uses a separate database volume and checks the stored file hash and vectors. Run it again after editing the profile.
+3. Open [your assistant](http://127.0.0.1:8084/portfoliomind/ask.html) after PASS. Ask about one project and check the answer against the file. The old demo page still shows Alex's static content, so use the linked page for your personal preview.
+
+```powershell
+.\scripts\Start-IsolatedDemo.ps1 -Personal
+```
+
+To stop this instance and retain data, run
+
+```powershell
+docker compose -p portfoliomind-profile -f compose.sample.yaml -f compose.profile.yaml down
+```
+
+### Embed the widget
+
+After hosting the backend over HTTPS, replace the example URL and name below. On a different origin, set `WIDGET_ALLOWED_ORIGINS=https://your-portfolio.example` in the backend's root .env and recreate the API. Use the exact website origin with no path. For a single domain you can use a relative script URL. Never put your Gemini key in HTML.
+
+```html
+<script defer src="https://your-api.example/portfoliomind/widget.js"
+  data-owner="Your Name" data-title="Ask me" data-label="Ask AI"></script>
+```
+
+The script uses the backend serving it. Each person reusing this project should run their own backend and database. Changing the label does not change the indexed profile. Local ports are bound to loopback. Public hosting requires a separate HTTPS deployment.
+
 ## How a question becomes an answer
 
 1. The loader reads text from Markdown, TXT or text-based PDFs. The ingestion service chunks the text and stores Gemini embeddings in PostgreSQL with pgvector.

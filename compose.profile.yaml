@@ -1,0 +1,20 @@
+# Use with compose.sample.yaml and the portfoliomind-profile project.
+name: portfoliomind-profile
+services:
+  sample-db:
+    volumes: !override
+      - profile_data:/var/lib/postgresql/data
+  sample-api:
+    ports: !override
+      - "127.0.0.1:8084:8080"
+    environment:
+      WIDGET_ALLOWED_ORIGINS: ${WIDGET_ALLOWED_ORIGINS:-}
+    volumes: !override
+      - type: bind
+        source: ./knowledge/private/profile.md
+        target: /app/sample/profile.md
+        read_only: true
+        bind:
+          create_host_path: false
+volumes:
+  profile_data:

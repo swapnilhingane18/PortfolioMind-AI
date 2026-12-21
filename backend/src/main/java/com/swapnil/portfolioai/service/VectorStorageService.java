@@ -117,6 +117,27 @@ public class VectorStorageService {
         return documentId;
     }
 
+    // Only the dedicated resume instance may invalidate its own chat sessions.
+    @Transactional
+    public UUID replaceResume(String hash, List<DocumentChunk> chunks,
+            List<float[]> vectors, String model) {
+        Boolean isolated = jdbcTemplate.queryForObject("""
+                SELECT current_database() = 'resume_ai'
+                   AND NOT EXISTS (SELECT 1 FROM documents WHERE source <> 'profile.md')
+                """, Boolean.class);
+        if (!Boolean.TRUE.equals(isolated)) {
+            throw new IllegalStateException("Expected a dedicated resume database");
+        }
+        UUID id = storeDocument("profile.md", "profile.md", "md", hash, chunks, vectors, model);
+        // Expire previous sessions without deleting messages. V2 requires expiry after creation.
+        jdbcTemplate.update("""
+                UPDATE conversations
+                SET expires_at = GREATEST(clock_timestamp(), created_at + interval '1 microsecond')
+                WHERE expires_at > clock_timestamp()
+                """);
+        return id;
+    }
+
     private void validateVector(float[] vector) {
 
         if (vector == null || vector.length != VECTOR_DIMENSIONS) {
