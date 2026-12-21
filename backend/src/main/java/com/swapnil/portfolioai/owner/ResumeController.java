@@ -1,5 +1,6 @@
 package com.swapnil.portfolioai.owner;
 
+import com.swapnil.portfolioai.dto.WidgetSettings;
 import com.swapnil.portfolioai.service.DocumentIngestionService;
 import java.io.IOException;
 import java.util.Map;
@@ -18,10 +19,12 @@ import org.springframework.web.multipart.MultipartFile;
 public class ResumeController {
     private final OwnerAccess access;
     private final DocumentIngestionService ingestion;
+    private final ProfileReader reader;
 
-    public ResumeController(OwnerAccess access, DocumentIngestionService ingestion) {
+    public ResumeController(OwnerAccess access, DocumentIngestionService ingestion, ProfileReader reader) {
         this.access = access;
         this.ingestion = ingestion;
+        this.reader = reader;
     }
 
     @GetMapping(produces = MediaType.TEXT_HTML_VALUE)
@@ -45,8 +48,25 @@ public class ResumeController {
         }
     }
 
-    public record Draft(String text) {
+    @GetMapping("/profile")
+    public ResponseEntity<?> profile(@RequestHeader(value="X-Owner-Token", required=false) String token) {
+        if (!access.authorized(token)) return error(403, "A valid owner token is required.");
+        try {
+            return ok(reader.editor());
+        } catch (RuntimeException ex) {
+            return error(503, "Could not load your published profile.");
+        }
+    }
+
+    public record Draft(String text, String name, String theme, String color, String welcome) {
+        public Draft(String text) { this(text, null, null, null, null); }
         @Override public String toString() { return "Draft[redacted]"; }
+
+        WidgetSettings settings(WidgetSettings current) {
+            return new WidgetSettings(name == null ? current.name() : name,
+                    theme == null ? current.theme() : theme, color == null ? current.color() : color,
+                    welcome == null ? current.welcome() : welcome);
+        }
     }
 
     @PostMapping(value = "/publish", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -54,13 +74,17 @@ public class ResumeController {
             @RequestBody Draft draft) {
         if (!access.authorized(token)) return error(403, "A valid owner token is required.");
         String text;
+        WidgetSettings settings;
         try {
             text = ResumeReader.clean(draft.text());
+            settings = draft.settings(reader.settings());
         } catch (IllegalArgumentException ex) {
             return error(400, ex.getMessage());
+        } catch (RuntimeException ex) {
+            return error(503, "Could not load chatbot settings.");
         }
         try {
-            var result = ingestion.publishResume(text);
+            var result = ingestion.publishResume(text, settings);
             return ok(Map.of("status", result.status(), "chunkCount", result.chunkCount()));
         } catch (RuntimeException ex) {
             return error(503, "Could not index this profile. Check the database and Gemini settings, then retry.");

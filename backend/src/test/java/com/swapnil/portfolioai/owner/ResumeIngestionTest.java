@@ -1,6 +1,7 @@
 package com.swapnil.portfolioai.owner;
 
 import com.swapnil.portfolioai.dto.DocumentChunk;
+import com.swapnil.portfolioai.dto.WidgetSettings;
 import com.swapnil.portfolioai.repository.DocumentRepository;
 import com.swapnil.portfolioai.service.*;
 import java.util.List;
@@ -24,13 +25,15 @@ class ResumeIngestionTest {
         when(chunk.content()).thenReturn("Java");
         when(chunks.chunkDocument("profile.md", "Java")).thenReturn(List.of(chunk));
         when(docs.findBySource("profile.md")).thenReturn(Optional.empty());
+        var settings = new WidgetSettings("Demo", "auto", "#4477aa", "Ask me");
         when(embeddings.embedBatch(List.of("Java"))).thenThrow(new IllegalStateException("offline"));
-        assertThrows(IllegalStateException.class, () -> service.publishResume("Java"));
+        assertThrows(IllegalStateException.class, () -> service.publishResume("Java", settings));
         verifyNoInteractions(storage);
         var vectors = List.of(new float[768]);
         doReturn(vectors).when(embeddings).embedBatch(List.of("Java"));
         UUID id = UUID.randomUUID();
-        when(storage.replaceResume(anyString(), eq(List.of(chunk)), eq(vectors), eq("model"))).thenReturn(id);
-        assertEquals(id, service.publishResume("Java").documentId());
+        when(storage.replaceResume(anyString(), eq(List.of(chunk)), eq(vectors), eq("model"),
+                eq("Java"), eq(settings))).thenReturn(id);
+        assertEquals(id, service.publishResume("Java", settings).documentId());
     }
 }

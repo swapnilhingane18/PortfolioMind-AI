@@ -13,3 +13,9 @@
 - [x] Build a fresh isolated stack with `docker compose -f compose.resume.yaml up --build --wait`. Verify pgvector, empty index, owner protection and browser assets without Gemini calls.
 - [x] Confirm a synthetic conversation survives `down` and rebuild. Remove disposable Docker resources.
 - [x] Validate existing Compose configurations, PowerShell syntax and custom port discovery. Browser launch was not exercised.
+
+## Phase 4 · Profile editor and widget
+
+- [x] Save approved text and branding with the index. Test owner authorization, legacy recovery and failure handling. All 63 affected tests passed using a disposable pgvector database and no live Gemini calls.
+- [x] Verify import, publish, lock, reload, editing after restart and safe text rendering in Chrome at desktop and mobile widths.
+- [x] Copy the embed snippet and test settings and chat on a second local origin with mocked Gemini responses.

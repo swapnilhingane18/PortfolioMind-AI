@@ -16,34 +16,37 @@
   // Only fixed markup here. All messages, settings and source names use textContent.
   root.innerHTML = `
   <style>
-    :host{all:initial;--blue:#4445da;--ink:#1a203c;font:15px/1.5 system-ui,sans-serif;color:var(--ink);position:fixed;right:max(22px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));z-index:2147483000;color-scheme:light}
+    :host{all:initial;--blue:#4445da;--ink:#1a203c;--surface:#fff;--muted:#555b73;--soft:#f2f3fa;--line:#dfe1f3;--link:#393bbb;--error:#a33222;font:15px/1.5 system-ui,sans-serif;color:var(--ink);position:fixed;right:max(22px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));z-index:2147483000;color-scheme:light}
+    :host([data-theme=dark]){color-scheme:dark;--blue:#5755d8;--ink:#f5f6ff;--surface:#171929;--muted:#bdc0d9;--soft:#282c44;--line:#424765;--link:#bcbfff;--error:#ffab9c}
     *{box-sizing:border-box} [hidden]{display:none!important}
     button,textarea{font:inherit;color:inherit} button{border:0;padding:0;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:background .15s}
     button:disabled{opacity:.48;cursor:default}button:focus-visible{outline:3px solid #df8d17;outline-offset:2px}
     svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-    #launch{border-radius:40px;color:white;background:var(--blue);padding:12px 21px;font-weight:650;box-shadow:0 8px 30px #27238638}
-    #launch svg{width:28px;height:28px}#launch:hover,#send:hover:enabled{background:#3031b1}
-    section{background:#fff;border:1px solid #daddeb;border-radius:24px;overflow:hidden;width:min(402px,calc(100vw - 44px));height:min(630px,calc(100vh - 44px));height:min(630px,calc(100dvh - 44px));display:flex;flex-direction:column;box-shadow:0 18px 70px #1a194625,0 3px 10px #1a194609}
-    header{padding:17px 14px 17px 19px;display:flex;gap:9px;align-items:center;border-bottom:1px solid #e9eaf2}
-    .avatar{display:grid;place-items:center;width:43px;height:43px;border-radius:15px;background:var(--blue);color:white;flex:none}
+    #launch{border-radius:40px;color:var(--on-accent,white);background:var(--blue);padding:12px 21px;font-weight:650;box-shadow:0 8px 30px #27238638}
+    #launch svg{width:28px;height:28px}#launch:hover,#send:hover:enabled{outline:2px solid var(--link);outline-offset:2px}
+    section{background:var(--surface);border:1px solid var(--line);border-radius:24px;overflow:hidden;width:min(402px,calc(100vw - 44px));height:min(630px,calc(100vh - 44px));height:min(630px,calc(100dvh - 44px));display:flex;flex-direction:column;box-shadow:0 18px 70px #1a194625,0 3px 10px #1a194609}
+    header{padding:17px 14px 17px 19px;display:flex;gap:9px;align-items:center;border-bottom:1px solid var(--line)}
+    .avatar{display:grid;place-items:center;width:43px;height:43px;border-radius:15px;background:var(--blue);color:var(--on-accent,white);flex:none}
     .avatar svg{width:31px;height:31px}
     .identity{flex:1;min-width:0;margin-left:2px}.identity strong{font-size:16px;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-    small{font-size:12px;color:#646982;display:block}header button{width:34px;height:36px;border-radius:10px;color:#555b73}header button:hover{background:#f0f1fb}
+    small{font-size:12px;color:var(--muted);display:block}header button{width:40px;height:40px;border-radius:10px;color:var(--muted)}header button:hover{background:var(--soft)}
     main{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:22px 19px;scrollbar-width:thin}
-    .bubble{width:fit-content;max-width:94%;padding:12px 15px;border-radius:16px 16px 16px 4px;background:#f2f3fa;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.6;margin:0 0 14px}
-    .user{margin-left:auto;color:white;background:var(--blue);border-radius:16px 16px 4px 16px}
+    .bubble{width:fit-content;max-width:94%;padding:12px 15px;border-radius:16px 16px 16px 4px;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.6;margin:0 0 14px}
+    .user{margin-left:auto;color:var(--on-accent,white);background:var(--blue);border-radius:16px 16px 4px 16px}
     #suggest{display:grid;gap:9px;margin-top:25px}#suggest small{font-weight:600;margin-bottom:2px}
-    #suggest button{font-size:13px;text-align:left;justify-content:space-between;padding:11px 13px;border:1px solid #dfe1f3;border-radius:13px;color:#393bbb;font-weight:550}
-    #suggest button:hover{background:#f5f5ff}#suggest svg{width:16px}
-    .source{font-size:12px;color:#555b73;overflow-wrap:anywhere;margin:-7px 0 16px 3px}
-    #notice{font-size:13px;color:#515879;padding:4px 0}#notice.error{color:#a33222}
-    footer{padding:10px 16px 13px}form{display:flex;align-items:flex-end;gap:8px;border-radius:18px;border:1px solid #ced1e3;padding:9px;background:white}
-    form:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px #4445da12}
+    #suggest button{font-size:13px;text-align:left;justify-content:space-between;padding:11px 13px;border:1px solid var(--line);border-radius:13px;color:var(--link);font-weight:550;overflow-wrap:anywhere}
+    #suggest button:hover{background:var(--soft)}#suggest svg{width:16px}
+    .source{font-size:12px;color:var(--muted);overflow-wrap:anywhere;margin:-7px 0 16px 3px}
+    #notice{font-size:13px;color:var(--muted);padding:4px 0}#notice.error{color:var(--error)}
+    #ready{color:var(--link);font-weight:650;margin-bottom:8px}
+    footer{padding:10px 16px 13px}form{display:flex;align-items:flex-end;gap:8px;border-radius:18px;border:1px solid var(--line);padding:9px;background:var(--surface)}
+    form:focus-within{border-color:var(--link);box-shadow:0 0 0 3px #4445da12}
     textarea{width:100%;height:38px;resize:none;max-height:104px;line-height:22px;font-size:16px;padding:8px 5px;outline:0;border:0;background:transparent}
-    textarea::placeholder{color:#757b94;font-size:14px}
-    #send{border-radius:12px;background:var(--blue);color:white;width:38px;height:38px;flex:none}
+    textarea::placeholder{color:var(--muted);font-size:14px}
+    #send{border-radius:12px;background:var(--blue);color:var(--on-accent,white);width:38px;height:38px;flex:none}
     footer small{text-align:center;margin-top:10px;font-size:11px}
     @media(max-width:530px){:host{right:10px;bottom:max(10px,env(safe-area-inset-bottom))}section{width:calc(100vw - 20px);height:calc(100dvh - 22px - env(safe-area-inset-bottom));border-radius:19px}header{padding:13px;gap:5px}}
+    @media(max-height:460px){header{padding:5px 12px}footer{padding:3px 10px 5px}footer small{margin-top:3px}main{padding:10px}textarea{max-height:60px}}
   </style>
   <button id="launch" aria-controls="panel" aria-expanded="false"></button>
   <section id="panel" role="dialog" aria-labelledby="title" hidden>
@@ -56,6 +59,7 @@
       <button id="close" title="Close" aria-label="Close chat"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </header>
     <main tabindex="0" aria-label="Conversation">
+      <small id="ready" hidden></small>
       <div class="bubble" id="hello"></div>
       <div id="suggest"><small>Try a question</small></div>
       <div id="log" role="log" aria-live="polite"></div>
@@ -65,17 +69,14 @@
       <form><textarea rows="1" maxlength="2000" aria-label="Message" placeholder="Ask a question..."></textarea>
         <button id="send" aria-label="Send message" disabled><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.2"/></svg></button>
       </form>
-      <small>AI answers may be inaccurate. Chats are stored. Avoid sensitive details.</small>
+      <small>Chats are stored and sent to Gemini. Avoid sensitive details. Check AI answers.</small>
     </footer>
   </section>`;
   const el = sel => root.querySelector(sel);
   const input = el('textarea'), log = el('#log'), panel = el('#panel'), launch = el('#launch');
-  const title = cfg.title || 'Portfolio assistant';
-  if (/^#[0-9a-f]{6}$/i.test(cfg.accent || '')) host.style.setProperty('--blue',cfg.accent);
   el('.avatar').innerHTML = mark;
   launch.innerHTML = mark;
   launch.append(cfg.label || 'Ask AI');
-  el('#title').textContent = title;
   let ready = '';
   if (location.pathname === '/portfoliomind/ask.html') {
     try {
@@ -85,12 +86,51 @@
       const age = Date.now() - receipt?.at;
       if (age >= 0 && age < 60000 && ['INSERTED','UPDATED','SKIPPED'].includes(receipt.result)) {
         ready = receipt.result === 'SKIPPED'
-          ? 'Your profile is up to date. Ask me about your skills, projects or education.'
-          : 'Your profile is ready! Ask me about your skills, projects or education.';
+          ? 'Profile up to date'
+          : 'Profile published';
       }
     } catch { /* Use the normal welcome if tab storage is unavailable. */ }
   }
-  el('#hello').textContent = ready || cfg.welcome || 'Hi! I can answer questions about ' + owner + ' using the portfolio. What would you like to know?';
+  el('#ready').hidden = !ready;
+  el('#ready').textContent = ready;
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  let theme;
+  function applyTheme() {
+    host.dataset.theme = theme === 'auto' ? (dark.matches ? 'dark' : 'light') : theme;
+  }
+  function configure(settings = {}) {
+    const title = cfg.title || settings.name || 'Portfolio assistant';
+    el('#title').textContent = title;
+    el('#title').title = title;
+    el('#hello').textContent = cfg.welcome || settings.welcome ||
+      'Hi! I can answer questions about ' + owner + ' using the portfolio. What would you like to know?';
+    theme = [cfg.theme,settings.theme,'light'].find(v => ['light','dark','auto'].includes(v));
+    const accent = [cfg.accent, settings.color].find(v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v));
+    if (accent) {
+      // Choose the higher-contrast foreground for any user-selected sRGB color.
+      const [r,g,b] = [1,3,5].map(i => {
+        const x = parseInt(accent.slice(i,i+2),16) / 255;
+        return x <= .04045 ? x/12.92 : ((x+.055)/1.055) ** 2.4;
+      });
+      host.style.setProperty('--blue',accent);
+      host.style.setProperty('--on-accent', .2126*r + .7152*g + .0722*b > .179 ? '#000' : '#fff');
+    }
+    applyTheme();
+  }
+  async function loadSettings() {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch(new URL('/api/widget/config',api), {
+        credentials:'omit', cache:'no-store', redirect:'error', referrerPolicy:'no-referrer', signal:controller.signal
+      });
+      if (response.ok) configure(await response.json());
+    } catch { /* Keep local defaults for older deployments and temporary outages. */ }
+    finally { clearTimeout(timer); }
+  }
+  dark.addEventListener('change',applyTheme);
+  configure();
+  loadSettings();
   let session = null, busy = false;
   const storageKey = 'portfoliomind:' + endpoint + ':' + owner;
   function remember(value) {
@@ -153,7 +193,7 @@
       if (route !== null) headers['X-Conversation-Token'] = session.ownerToken;
       if (message) headers['Content-Type'] = 'application/json';
       const url = endpoint + (route === null ? '' : '/' + session.conversationId + route);
-      const res = await fetch(url, {method, headers, credentials:'omit', cache:'no-store', redirect:'error',
+      const res = await fetch(url, {method, headers, credentials:'omit', cache:'no-store', redirect:'error', referrerPolicy:'no-referrer',
         signal:controller.signal, body:message ? JSON.stringify({message}) : undefined});
       if (!res.ok) throw Object.assign(new Error('Request failed'),{status:res.status});
       return res.status === 204 ? null : await res.json();
@@ -222,7 +262,7 @@
     launch.setAttribute('aria-expanded',String(show));
     if (!show) launch.focus();
     else {
-      el('main').scrollTop = el('main').scrollHeight;
+      el('main').scrollTop = log.childElementCount ? el('main').scrollHeight : 0;
       if (matchMedia('(pointer:fine)').matches) input.focus({preventScroll:true});
       else el('#close').focus({preventScroll:true});
     }

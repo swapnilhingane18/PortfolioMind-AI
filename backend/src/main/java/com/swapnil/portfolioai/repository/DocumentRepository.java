@@ -1,6 +1,7 @@
 package com.swapnil.portfolioai.repository;
 
 import com.swapnil.portfolioai.dto.DocumentRecord;
+import com.swapnil.portfolioai.dto.WidgetSettings;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -80,6 +81,28 @@ public class DocumentRepository {
                 """;
 
         return jdbcTemplate.update(sql, source) > 0;
+    }
+
+    public void requireResumeDatabase() {
+        Boolean isolated = jdbcTemplate.queryForObject("""
+                SELECT current_database() = 'resume_ai'
+                   AND NOT EXISTS (SELECT 1 FROM documents WHERE source <> 'profile.md')
+                """, Boolean.class);
+        if (!Boolean.TRUE.equals(isolated)) {
+            throw new IllegalStateException("Expected a dedicated resume database");
+        }
+    }
+
+    public void saveProfile(String hash, String text, WidgetSettings settings) {
+        // A concurrent publish may have replaced the index after the duplicate check.
+        int updated = jdbcTemplate.update("""
+                UPDATE documents SET profile_text = ?, widget_name = ?, widget_theme = ?,
+                    widget_color = ?, widget_welcome = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE source = 'profile.md' AND file_hash = ? AND current_database() = 'resume_ai'
+                """, text, settings.name(), settings.theme(), settings.color(), settings.welcome(), hash);
+        if (updated != 1) {
+            throw new IllegalStateException("Published profile changed during update");
+        }
     }
 
     public long countDocuments() {

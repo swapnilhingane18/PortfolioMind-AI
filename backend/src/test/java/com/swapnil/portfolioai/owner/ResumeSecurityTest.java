@@ -6,6 +6,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Map;
+import com.swapnil.portfolioai.dto.WidgetSettings;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.embedding.EmbeddingModel;
@@ -16,6 +18,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 // Use the real servlet container here. MockMvc multipart requests arrive pre-parsed.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
@@ -31,6 +34,7 @@ class ResumeSecurityTest {
     @MockitoBean EmbeddingModel embeddings;
     @MockitoBean JdbcTemplate jdbc;
     @MockitoBean DocumentIngestionService ingestion;
+    @MockitoBean ProfileReader profiles;
 
     private HttpResponse<String> post(String path, String type, String body, String token) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
@@ -74,5 +78,28 @@ class ResumeSecurityTest {
         var result = post("/api/chat", "application/json", "{\"message\":\"hello\"}", null);
         assertTrue(result.statusCode() == 404 || result.statusCode() == 405);
         verifyNoInteractions(chat, embeddings);
+    }
+
+    @Test void profileRequiresOwnerAndPublicSettingsExcludeText() throws Exception {
+        String base = "http://127.0.0.1:" + port;
+        var profile = HttpRequest.newBuilder(URI.create(base + "/owner/resume/profile"));
+        try (var client = HttpClient.newHttpClient()) {
+            assertEquals(403, client.send(profile.build(), HttpResponse.BodyHandlers.discarding()).statusCode());
+            assertEquals(403, client.send(profile.setHeader("X-Owner-Token", "wrong").build(),
+                    HttpResponse.BodyHandlers.discarding()).statusCode());
+            verifyNoInteractions(profiles);
+            when(profiles.editor()).thenReturn(Map.of("text", "owner-only"));
+            when(profiles.settings()).thenReturn(new WidgetSettings("Jane", "dark", "#112233", "Hello"));
+            var owner = client.send(profile.setHeader("X-Owner-Token", TOKEN).build(), HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, owner.statusCode());
+            assertEquals("no-store", owner.headers().firstValue("Cache-Control").orElseThrow());
+            assertTrue(owner.body().contains("owner-only"));
+            var config = client.send(HttpRequest.newBuilder(URI.create(base + "/api/widget/config")).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, config.statusCode());
+            var mapper = tools.jackson.databind.json.JsonMapper.shared();
+            assertEquals(mapper.valueToTree(Map.of("name", "Jane", "theme", "dark", "color", "#112233",
+                    "welcome", "Hello")), mapper.readTree(config.body()));
+        }
     }
 }

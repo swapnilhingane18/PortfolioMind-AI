@@ -37,6 +37,19 @@ class WidgetCorsFilterTest {
         }
     }
 
+    @Test void brandingIsReadOnlyAndOwnerOperationsAreNeverCorsEnabled() throws Exception {
+        String path = "/api/widget/config";
+        var req = new MockHttpServletRequest("GET", path);
+        req.addHeader("Origin", SITE);
+        var res = new MockHttpServletResponse();
+        new WidgetCorsFilter(SITE).doFilter(req, res, (r, s) -> res.setStatus(200));
+        assertEquals(SITE, res.getHeader("Access-Control-Allow-Origin"));
+        assertEquals(403, preflight(SITE, SITE, path, "POST", "Content-Type").getStatus());
+        assertEquals(403, preflight(SITE, SITE, path, "GET", "X-Owner-Token").getStatus());
+        assertNull(preflight(SITE, SITE, "/owner/resume/publish", "POST", "X-Owner-Token")
+                .getHeader("Access-Control-Allow-Origin"));
+    }
+
     @Test void limitsMethodsHeadersAndPaths() throws Exception {
         var response = preflight(SITE, SITE, "/api/chat", "POST", "Content-Type");
         assertNull(response.getHeader("Access-Control-Allow-Origin"));
@@ -53,7 +66,11 @@ class WidgetCorsFilterTest {
     @Test void leavesSameOriginRequestsAlone() throws Exception {
         var req = new MockHttpServletRequest("POST", "/api/chat");
         var res = new MockHttpServletResponse();
-        new WidgetCorsFilter("").doFilter(req, res, (r, s) -> res.setStatus(204));
+        new ResponseHeaders().doFilter(req, res,
+                (r, s) -> new WidgetCorsFilter("").doFilter(r, s, (in, out) -> res.setStatus(204)));
         assertEquals(204, res.getStatus());
+        assertEquals("no-store", res.getHeader("Cache-Control"));
+        assertEquals("nosniff", res.getHeader("X-Content-Type-Options"));
+        assertEquals("no-referrer", res.getHeader("Referrer-Policy"));
     }
 }

@@ -35,16 +35,22 @@ The launcher generates a temporary owner token, overriding the configured one fo
 
 ## Review and publish
 
-1. Choose your own text-based PDF (up to 12 pages), UTF-8 TXT or Markdown file, up to 1 MiB. For scans or DOCX, paste the text or export a searchable PDF.
+1. Open the editor to load your last published text and settings. Edit the text directly or import a text-based PDF (up to 12 pages), UTF-8 TXT or Markdown file, up to 1 MiB. For scans or DOCX, paste the text or export a searchable PDF.
 2. Review the extracted text. Correct reading order and remove private contact details, addresses and confidential information. Use at most 20,000 characters. Keep names and headings with their relevant facts.
-3. Confirm and publish. The approved text goes to Gemini for embeddings. The app stores text chunks, vectors and a hash in the dedicated PostgreSQL volume. It does not archive the original upload.
-4. After **Publish & open chatbot** succeeds, the same tab shows the chatbot in **Owner preview**. Select **Edit profile** to return to the draft, revise it and publish again. **Visitor view** opens the standalone chat without editing controls. Closing or refreshing the editor clears the in-memory draft and token. Keep a local copy of your approved text for future edits. An unchanged profile also opens directly. If publishing fails, the editor keeps your draft. Ask about a specific project and a fact that is absent from the profile. Check responses against the approved text.
+3. Choose a chatbot name, theme, color and welcome message. These settings are public. Confirm and select **Publish & open chatbot**. PostgreSQL stores the approved text, settings, chunks, vectors and hash together. The original upload and unpublished drafts are never archived.
+4. In **Owner preview**, select **Edit profile** to revise the draft or **Visitor view** to test the standalone chat. A failed publish keeps the draft open and leaves the last publication intact. Locking, refreshing or closing the editor clears the token and unsaved edits.
 
-To update the profile, upload another complete document or paste a complete replacement. Changed content replaces the existing profile, expires previous sessions and leaves stored messages in the database. Already open tabs may still display earlier replies. Close those tabs and start fresh. Identical content with matching chunks skips embedding. An extraction or embedding error leaves the old index in place. Keep your own source copy for future edits.
+Publishing changed text sends it to Gemini for embedding and expires previous sessions. Old messages remain stored until cleanup. Already open tabs may still show earlier replies. Changing only the settings with an unchanged index skips embedding and keeps active chats.
+
+Older installations stored overlapping chunks. The editor recovers the words when possible. Check line breaks before republishing. If recovery is unavailable, paste your saved copy. Loading the editor never changes the index.
+
+## Embed the chatbot
+
+In **Embed on your site**, enter the public HTTPS origin serving the chatbot. Select **Copy embed code** and paste the snippet before the closing `</body>` tag on the portfolio. A loopback URL works for local testing only. For a different website origin, include that exact website origin in `WIDGET_ALLOWED_ORIGINS` and rerun the Compose command. Existing `data-title`, `data-welcome`, `data-accent` and `data-theme` attributes override the saved settings. Omit them to pick up changes on page reload.
 
 ## Deployment boundary
 
-The editor runs only when explicitly enabled. Its POST endpoints require an owner token. This Compose file binds to loopback. Do not forward `/owner/*` through a public proxy. For an external portfolio, expose only the widget and conversation routes over HTTPS, set the website origin as documented in the README and point the widget at that backend. Each owner should have a separate installation. Anyone with access to the chat may learn details from the approved text.
+The editor runs only when explicitly enabled. Reading profile text, extracting an upload and publishing require the owner token. Keep `/owner/*` private. For an external portfolio, expose `/portfoliomind/widget.js`, `GET /api/widget/config` and the conversation routes over HTTPS. The config returns only public chatbot settings. Give each owner a separate installation. Anyone with access to the chat may learn details from the approved text.
 
 Local chat URL: http://127.0.0.1:8085/portfoliomind/ask.html
 
