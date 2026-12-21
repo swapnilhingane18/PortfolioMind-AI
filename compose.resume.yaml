@@ -1,4 +1,4 @@
-# Local owner-managed profile. Standalone, with no host profile mount.
+# Standalone owner installation. Keep the project and volume names stable on upgrades.
 name: portfoliomind-resume
 services:
   resume-db:
@@ -10,7 +10,8 @@ services:
     volumes:
       - resume_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "resume_user", "-d", "resume_ai"]
+      # Wait for the final TCP listener, skipping the temporary initialization server.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "resume_user", "-d", "resume_ai"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -20,7 +21,7 @@ services:
       resume-db:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8085:8080"
+      - "127.0.0.1:${RESUME_HOST_PORT:-8085}:8080"
     environment:
       SERVER_PORT: "8080"
       DB_HOST: resume-db
@@ -34,15 +35,31 @@ services:
       GEMINI_EMBEDDING_DIMENSIONS: "768"
       AI_FALLBACK_ENABLED: ${AI_FALLBACK_ENABLED:-false}
       AI_FALLBACK_MODEL: ${AI_FALLBACK_MODEL:-gemini-3.1-flash-lite}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-10000}
+      AI_MAX_ATTEMPTS: ${AI_MAX_ATTEMPTS:-2}
+      AI_RETRY_DELAY_SECONDS: ${AI_RETRY_DELAY_SECONDS:-1.0}
+      AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-2048}
+      AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-30}
+      AI_GLOBAL_REQUESTS_PER_MINUTE: ${AI_GLOBAL_REQUESTS_PER_MINUTE:-120}
+      MEMORY_WINDOW_SIZE: ${MEMORY_WINDOW_SIZE:-10}
+      MEMORY_EXPIRY_HOURS: ${MEMORY_EXPIRY_HOURS:-24}
+      MEMORY_CLEANUP_ENABLED: "false"
+      CHATBOT_NAME: ${CHATBOT_NAME:-PortfolioMind AI}
       WIDGET_ALLOWED_ORIGINS: ${WIDGET_ALLOWED_ORIGINS:-}
       INGEST_ENABLED: "false"
       KNOWLEDGE_SYNC_ENABLED: "false"
       RESUME_ENABLED: "true"
-      RESUME_OWNER_TOKEN: ${RESUME_OWNER_TOKEN:-}
+      RESUME_OWNER_TOKEN: ${RESUME_OWNER_TOKEN:?Set RESUME_OWNER_TOKEN in .env to 64 random lowercase hex characters}
       SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: 1MB
       SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE: 2MB
       SPRING_SERVLET_MULTIPART_FILE_SIZE_THRESHOLD: 1MB
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /api/health/database HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3; head -n1 <&3 | grep -q ' 200 '"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
 volumes:
   resume_data:

@@ -2,16 +2,32 @@
 
 A Java portfolio chatbot that answers questions from indexed documents and handles follow-ups. The included demo uses a fictional developer, Alex Morgan.
 
-## Run the sample on Windows
+## Quick start with Docker Compose
 
-Use Docker Desktop with Linux containers, PowerShell and a Gemini API key. From the repository root, prepare local settings once.
+Use Docker with Linux containers and Compose 2.24.4 or newer. Docker builds the Java 21 backend and starts PostgreSQL with pgvector. No local JDK, database or sample profile is required.
 
-```powershell
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-notepad .env
+1. In the repository root, copy [`.env.example`](.env.example) to `.env` **only if missing**. For an existing installation, add only missing settings and keep the current database password.
+2. Fill in the first three values. Keep `.env` private and leave the other settings at their defaults.
+
+   | Setting | Value |
+   | --- | --- |
+   | `GEMINI_API_KEY` | Your Gemini API key |
+   | `DB_PASSWORD` | A unique random database password, saved for this volume |
+   | `RESUME_OWNER_TOKEN` | A separate random 64-character lowercase hex string (`0-9`, `a-f`). [Generation instructions](docs/resume-chat.md#owner-token) |
+
+3. Run this command from the repository root on Windows, macOS or Linux.
+
+```sh
+docker compose -f compose.resume.yaml up --build --wait
 ```
 
-Set `GEMINI_API_KEY` and a dedicated `DB_PASSWORD`. Use a chat model available to your account. If you already use the development database, leave its password unchanged. Keep secrets out of Git. Check that `knowledge/samples/profile.md` contains only demo information before starting. Indexing and chat requests send data to Gemini and can consume quota.
+When both services are healthy, open the [owner editor](http://127.0.0.1:8085/owner/resume) and paste your owner token. Import a resume or paste text, remove private details and publish. Test the [visitor chat](http://127.0.0.1:8085/portfoliomind/ask.html). Startup checks the database and pgvector without calling Gemini. Publishing and chat send data to Gemini and can consume quota.
+
+If port 8085 is busy, change `RESUME_HOST_PORT` in `.env` and use that port in the links. Run `docker compose -f compose.resume.yaml down` to stop and keep your data. Use the same startup command to return. The explicit file selects the owner installation. Plain `docker compose up` still starts the development database.
+
+## Optional Windows sample
+
+The separate sample needs only `GEMINI_API_KEY` and `DB_PASSWORD` in the root `.env`. Use Docker Desktop with Linux containers and PowerShell. Check that `knowledge/samples/profile.md` contains only demo information. Starting this sample sends the file to Gemini for indexing and can consume quota.
 
 ```powershell
 .\scripts\Start-IsolatedDemo.ps1
@@ -27,7 +43,7 @@ To stop the demo and retain its data, run
 docker compose -p portfoliomind-sample -f compose.sample.yaml down
 ```
 
-## Use your own profile
+## Optional file-based profile
 
 Use the same root `.env` setup above with your own Gemini key and database password. Use Docker Compose 2.24.4 or newer. You can skip running Alex's sample.
 
