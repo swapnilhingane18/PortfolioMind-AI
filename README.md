@@ -80,7 +80,7 @@ flowchart LR
     RAG <-->|Query embeddings, context and replies| Gemini
 ```
 
-The application uses retrieval-augmented generation (RAG). It embeds the question, retrieves stored text and asks Gemini to answer from that context. In owner mode, it reads up to 50 matching-model chunks of `profile.md` in document order, including low-scoring passages. File-based search defaults to the five closest matches at or above 0.60 cosine similarity.
+The application uses retrieval-augmented generation (RAG). It embeds the question, retrieves stored text and asks Gemini to answer from that context. In resume mode, it reads `profile.md` chunks from the configured embedding model in document order, including low-scoring passages. It rejects context exceeding 100 chunks or 40,000 characters across passages, including overlap. File-based search defaults to the five closest matches at or above 0.60 cosine similarity.
 
 ### Technology stack
 
