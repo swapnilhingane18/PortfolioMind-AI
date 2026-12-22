@@ -66,7 +66,11 @@ public class ContextualQueryService {
             }
 
             if (content.length() >= remaining) {
-                content = content.substring(0, remaining - 1);
+                int end = remaining - 1;
+                if (Character.isHighSurrogate(content.charAt(end - 1))) {
+                    end--;
+                }
+                content = content.substring(0, end);
             }
 
             context.insert(0, content + "\n");

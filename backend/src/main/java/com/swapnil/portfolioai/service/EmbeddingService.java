@@ -48,10 +48,15 @@ public class EmbeddingService {
         if (vector == null || vector.length != dimensions) {
             throw new IllegalStateException("Expected an embedding with " + dimensions + " dimensions");
         }
+        boolean nonZero = false;
         for (float value : vector) {
             if (!Float.isFinite(value)) {
                 throw new IllegalStateException("Embedding contains a non-finite value");
             }
+            nonZero |= value != 0.0f;
+        }
+        if (!nonZero) {
+            throw new IllegalStateException("Zero vectors cannot be used for cosine similarity");
         }
     }
 }

@@ -24,9 +24,19 @@ class EmbeddingServiceTest {
     @Test
     void singleTextUsesConfiguredDimensions() {
         var custom = new EmbeddingService(model, 1536);
-        when(model.embed("Hello")).thenReturn(new float[1536]);
+        float[] vector = new float[1536];
+        vector[0] = 1;
+        when(model.embed("Hello")).thenReturn(vector);
 
         assertEquals(1536, custom.embed("Hello").length);
+    }
+
+    @Test
+    void rejectsZeroEmbeddingsBeforeCosineSearchOrIndexing() {
+        when(model.embed("Text")).thenReturn(new float[768]);
+        when(model.embed(List.of("Text"))).thenReturn(List.of(new float[768]));
+        assertThrows(IllegalStateException.class, () -> service.embed("Text"));
+        assertThrows(IllegalStateException.class, () -> service.embedBatch(List.of("Text")));
     }
 
     @Test
@@ -87,9 +97,12 @@ class EmbeddingServiceTest {
     @ValueSource(floats = {Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY})
     void checksEveryComponentOfEveryVector(float invalid) {
         var texts = List.of("First", "Second");
+        float[] valid = new float[768];
+        valid[0] = 1;
         float[] vector = new float[768];
+        vector[0] = 1;
         vector[767] = invalid;
-        when(model.embed(texts)).thenReturn(List.of(new float[768], vector));
+        when(model.embed(texts)).thenReturn(List.of(valid, vector));
         when(model.embed("Second")).thenReturn(vector);
 
         assertThrows(IllegalStateException.class, () -> service.embedBatch(texts));

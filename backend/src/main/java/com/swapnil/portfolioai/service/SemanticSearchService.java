@@ -4,6 +4,7 @@ import com.swapnil.portfolioai.dto.SearchResult;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
 
@@ -13,6 +14,16 @@ import java.util.UUID;
 
 @Service
 public class SemanticSearchService {
+
+    static final int MAX_PROFILE_CHUNKS = 100;
+    static final int MAX_RETRIEVED_CHARACTERS = 40_000;
+
+    private static final RowMapper<SearchResult> RESULT = (rs, rowNum) -> new SearchResult(
+            rs.getObject("document_id", UUID.class),
+            rs.getString("source"),
+            rs.getInt("chunk_index"),
+            rs.getString("content"),
+            rs.getDouble("similarity"));
 
     private final JdbcTemplate jdbcTemplate;
     private final EmbeddingService embeddingService;
@@ -49,59 +60,8 @@ public class SemanticSearchService {
     }
 
     public List<SearchResult> search(String question) {
-        return retrieve(question, false);
-    }
-
-    // The upload editor accepts a single approved profile of at most 20,000 characters.
-    List<SearchResult> resumeContext(String question) {
-        return retrieve(question, true);
-    }
-
-    private List<SearchResult> retrieve(String question, boolean resume) {
-
         Assert.hasText(question, "Question cannot be blank");
-
-        float[] queryVector = embeddingService.embed(question);
-
-        if (queryVector.length != 768) {
-            throw new IllegalStateException(
-                    "Query vector dimension mismatch"
-            );
-        }
-
-        boolean nonZero = false;
-
-        for (float value : queryVector) {
-            if (value != 0.0f) {
-                nonZero = true;
-                break;
-            }
-        }
-
-        if (!nonZero) {
-            throw new IllegalStateException(
-                    "Query embedding cannot be a zero vector"
-            );
-        }
-
-        String vector = Arrays.toString(queryVector);
-
-        // Keep genuine similarity scores for the existing response contract.
-        // Preserve document order and never mix another source into the profile.
-        if (resume) {
-            return jdbcTemplate.query("""
-                    SELECT c.document_id, d.source, c.chunk_index, c.content,
-                           1 - (c.embedding <=> CAST(? AS vector)) AS similarity
-                    FROM document_chunks c JOIN documents d ON d.id = c.document_id
-                    WHERE d.source = 'profile.md' AND c.embedding_model = ?
-                    ORDER BY c.chunk_index
-                    LIMIT 50
-                    """, (rs, rowNum) -> new SearchResult(
-                        rs.getObject("document_id", UUID.class), rs.getString("source"),
-                        rs.getInt("chunk_index"), rs.getString("content"),
-                        rs.getDouble("similarity")), vector, embeddingModel);
-        }
-
+        String vector = queryVector(question);
         String sql = """
                 SELECT
                     c.document_id,
@@ -123,13 +83,7 @@ public class SemanticSearchService {
 
         return jdbcTemplate.query(
                 sql,
-                (rs, rowNum) -> new SearchResult(
-                        rs.getObject("document_id", UUID.class),
-                        rs.getString("source"),
-                        rs.getInt("chunk_index"),
-                        rs.getString("content"),
-                        rs.getDouble("similarity")
-                ),
+                RESULT,
                 vector,
                 embeddingModel,
                 vector,
@@ -137,5 +91,43 @@ public class SemanticSearchService {
                 vector,
                 topK
         );
+    }
+
+    // Short questions such as "cgpa" may score poorly. Return the approved
+    // profile in reading order with real scores, including low-scoring passages.
+    List<SearchResult> resumeContext(String question) {
+        Assert.hasText(question, "Question cannot be blank");
+        // A fresh install should not send visitor questions to an embedding
+        // provider until an owner has published a searchable profile.
+        Boolean published = jdbcTemplate.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM document_chunks c JOIN documents d ON d.id = c.document_id
+                    WHERE d.source = 'profile.md' AND c.embedding_model = ?
+                )
+                """, Boolean.class, embeddingModel);
+        if (!Boolean.TRUE.equals(published)) {
+            return List.of();
+        }
+
+        var results = jdbcTemplate.query("""
+                SELECT c.document_id, d.source, c.chunk_index, c.content,
+                       1 - (c.embedding <=> CAST(? AS vector)) AS similarity
+                FROM document_chunks c JOIN documents d ON d.id = c.document_id
+                WHERE d.source = 'profile.md' AND c.embedding_model = ?
+                ORDER BY c.chunk_index
+                LIMIT ?
+                """, RESULT, queryVector(question), embeddingModel, MAX_PROFILE_CHUNKS + 1);
+        if (results.size() > MAX_PROFILE_CHUNKS) {
+            throw new IllegalStateException("Profile exceeds the supported passage count");
+        }
+        return results;
+    }
+
+    private String queryVector(String question) {
+        float[] vector = embeddingService.embed(question);
+        if (vector.length != 768) {
+            throw new IllegalStateException("Query vector dimension mismatch");
+        }
+        return Arrays.toString(vector);
     }
 }

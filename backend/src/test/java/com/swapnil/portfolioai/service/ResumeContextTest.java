@@ -42,10 +42,25 @@ class ResumeContextTest {
         var service = new SemanticSearchService(jdbc, model, "example", 5, .60);
         float[] v = new float[768];
         v[0] = 1;
+        when(jdbc.queryForObject(anyString(), eq(Boolean.class), eq("example"))).thenReturn(true);
         when(model.embed("cgpa")).thenReturn(v);
         service.resumeContext("cgpa");
         verify(jdbc).query(argThat((String sql) -> sql.contains("d.source = 'profile.md'")
                 && sql.contains("ORDER BY c.chunk_index") && !sql.contains(">=")),
-                org.mockito.ArgumentMatchers.<RowMapper<SearchResult>>any(), anyString(), eq("example"));
+                org.mockito.ArgumentMatchers.<RowMapper<SearchResult>>any(), anyString(), eq("example"),
+                eq(SemanticSearchService.MAX_PROFILE_CHUNKS + 1));
+    }
+
+    @Test void unpublishedProfileAvoidsProviderCalls() throws Exception {
+        var jdbc = mock(JdbcTemplate.class);
+        var model = mock(EmbeddingService.class);
+        var ai = mock(AiGenerationService.class);
+        var search = new SemanticSearchService(jdbc, model, "example", 5, .60);
+        var rag = new RagService(search, ai, new ByteArrayResource(
+                "Only facts.".getBytes(StandardCharsets.UTF_8)), "Unknown");
+        rag.setResumeMode(true);
+        when(jdbc.queryForObject(anyString(), eq(Boolean.class), eq("example"))).thenReturn(false);
+        assertEquals("Unknown", rag.chat("What projects?").reply());
+        verifyNoInteractions(model, ai);
     }
 }
