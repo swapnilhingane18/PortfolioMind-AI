@@ -157,4 +157,4 @@ For multiple files, see [knowledge folder sync](docs/knowledge-sync.md). Removin
 - [Contributing](CONTRIBUTING.md) covers development, tests and pull requests.
 - [Security](SECURITY.md) covers private reporting and operating boundaries.
 - [Release checklist](RELEASE_CHECKLIST.md) tracks local verification and pending decisions.
-- [Proposed MIT license](LICENSE.proposed.md) awaits owner approval. The draft does not grant permission to reuse or redistribute the project.
+- Licensed under the [MIT License](LICENSE).

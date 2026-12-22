@@ -1,6 +1,6 @@
 # Contributing to PortfolioMind AI
 
-Start with a reproducible problem, a clear improvement or a documentation correction. For security concerns, use the [private reporting guidance](SECURITY.md). The [proposed MIT license](LICENSE.proposed.md) is awaiting owner approval.
+Start with a reproducible problem, a clear improvement or a documentation correction. For security concerns, use the [private reporting guidance](SECURITY.md). The [MIT license](LICENSE) applies to this project.
 
 ## Choose a workflow
 
