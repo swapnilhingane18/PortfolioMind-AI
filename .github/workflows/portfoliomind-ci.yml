@@ -49,6 +49,9 @@ jobs:
           node --check backend/src/main/resources/static/portfoliomind/widget.js
           mkdir -p knowledge/samples
           docker compose config --quiet
+          docker compose -f compose.sample.yaml config --quiet
+          docker compose -p portfoliomind-profile -f compose.sample.yaml -f compose.profile.yaml config --format json |
+            jq -e '.services["sample-api"].ports | (length == 1) and ((.[0].published | tostring) == "8084")'
 
       # The packaged application applies Flyway migrations before the JDBC tests.
       - name: Build and start backend with disposable pgvector

@@ -1,18 +1,29 @@
+param([switch]$Personal)
+
 & {
     $ErrorActionPreference = 'Stop'
     Push-Location (Split-Path -Parent $PSScriptRoot)
     try {
         $dc = @('compose','-p','portfoliomind-sample','-f','compose.sample.yaml')
-        $profileFile = Get-Item -LiteralPath '.\knowledge\samples\profile.md'
+        $port = 8083
+        $page = 'demo.html'
+        $path = '.\knowledge\samples\profile.md'
+        if ($Personal) {
+            $dc = @('compose','-p','portfoliomind-profile','-f','compose.sample.yaml','-f','compose.profile.yaml')
+            $port = 8084
+            $page = 'ask.html'
+            $path = '.\knowledge\private\profile.md'
+        }
+        $profileFile = Get-Item -LiteralPath $path
         if ($profileFile.PSIsContainer -or $profileFile.Length -eq 0 -or
             ($profileFile.LinkType -eq "SymbolicLink")) {
-            throw 'Use a regular local sample profile.'
+            throw 'Use a regular local profile.'
         }
         $hash = (Get-FileHash -LiteralPath $profileFile.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
         docker @dc config --quiet
         if ($LASTEXITCODE -ne 0) { throw 'Check Docker Compose and root .env settings.' }
         docker @dc up -d --build --force-recreate sample-api
-        if ($LASTEXITCODE -ne 0) { throw 'Sample startup failed. Check Docker and port 8083.' }
+        if ($LASTEXITCODE -ne 0) { throw "Startup failed. Check Docker and port $port." }
         $sql = @"
 SELECT (SELECT count(*) FROM documents) = 1
    AND count(*) > 0
@@ -21,7 +32,7 @@ SELECT (SELECT count(*) FROM documents) = 1
                 AND vector_dims(c.embedding) = 768)
 FROM documents d JOIN document_chunks c ON c.document_id = d.id;
 "@
-        $base = 'http://127.0.0.1:8083'
+        $base = "http://127.0.0.1:$port"
         $deadline = (Get-Date).AddSeconds(120)
         do {
             Start-Sleep -Seconds 2
@@ -33,11 +44,11 @@ FROM documents d JOIN document_chunks c ON c.document_id = d.id;
             $ready = docker @dc exec -T sample-db psql -X -U sample_user -d sample_ai -At -v ON_ERROR_STOP=1 -c $sql
             if ($LASTEXITCODE -ne 0) { throw 'Could not verify the sample database.' }
             if ($ready -eq 't') {
-                Write-Host "PASS: sample profile and 768-dimensional embeddings verified."
-                Write-Host "$base/portfoliomind/demo.html"
+                Write-Host "PASS: profile and 768-dimensional embeddings verified."
+                Write-Host "$base/portfoliomind/$page"
                 return
             }
         } while ((Get-Date) -lt $deadline)
-        throw 'Sample not ready. Inspect docker compose -p portfoliomind-sample -f compose.sample.yaml logs --tail 40 sample-api'
+        throw "Profile not ready. Inspect docker $($dc -join ' ') logs --tail 40 sample-api"
     } finally { Pop-Location }
 }

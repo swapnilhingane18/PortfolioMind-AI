@@ -12,6 +12,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.util.Map;
 import java.util.UUID;
@@ -79,7 +80,10 @@ public class ConversationController {
     }
 
     @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<?> unavailable() {
+    public ResponseEntity<?> unavailable(RuntimeException failure) {
+        if (failure instanceof MaxUploadSizeExceededException) {
+            return response(413, Map.of("error", "Request exceeds the size limit."));
+        }
         return response(502, Map.of("error", "Conversation request failed."));
     }
 }

@@ -43,13 +43,13 @@ public class KnowledgeIngestionRunner implements ApplicationRunner {
 
         log.info("Starting knowledge ingestion");
 
-        var result =
-                ingestionService.ingestDocument(documentPath);
-
-        log.info("Ingestion status: {}", result.status());
-        log.info("Document ID: {}", result.documentId());
-        log.info("Chunks processed: {}", result.chunkCount());
-
-        log.info("Knowledge ingestion completed successfully");
+        try {
+            var result = ingestionService.ingestDocument(documentPath);
+            log.info("Ingestion status: {}, chunks processed: {}", result.status(), result.chunkCount());
+        } catch (Exception ex) {
+            // Provider exceptions and file paths can contain private data.
+            throw new IllegalStateException("Knowledge ingestion failed (" + ex.getClass().getSimpleName()
+                    + "). Check file readability, database health and Gemini settings.");
+        }
     }
 }

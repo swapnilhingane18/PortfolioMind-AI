@@ -172,6 +172,13 @@ class ContextualQueryServiceTest {
     }
 
     @Test
+    void keepsEmojiIntactWhenTruncatingLongTurns() {
+        String text = "A".repeat(1198) + "🚀";
+        String result = service.buildQuery("Tell me more", List.of(message(1, "USER", text)));
+        assertTrue(result.endsWith("A"));
+    }
+
+    @Test
     void shouldRejectBlankQuestion() {
 
         assertThrows(IllegalArgumentException.class,

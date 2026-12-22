@@ -21,4 +21,4 @@ Only include content approved for public answers and processing by your embeddin
 
 ## Verification
 
-From backend, run `./mvnw -Dtest=KnowledgeFolderSyncTest test` (Windows PowerShell uses `.\\mvnw.cmd`). The tests use temporary directories and a stand-in for document ingestion, with no live model calls. Check the real startup summary separately.
+From `backend`, run `./mvnw -Dtest=KnowledgeFolderSyncTest test` (Windows PowerShell uses `.\mvnw.cmd`). The tests use temporary directories and a stand-in for document ingestion, with no live model calls. Check the real startup summary separately.

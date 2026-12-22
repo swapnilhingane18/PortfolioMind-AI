@@ -1,6 +1,7 @@
 package com.swapnil.portfolioai.service;
 
 import com.swapnil.portfolioai.dto.DocumentChunk;
+import com.swapnil.portfolioai.dto.WidgetSettings;
 import com.swapnil.portfolioai.repository.DocumentRepository;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -115,6 +116,22 @@ public class VectorStorageService {
         );
 
         return documentId;
+    }
+
+    // Only the dedicated resume instance may invalidate its own chat sessions.
+    @Transactional
+    public UUID replaceResume(String hash, List<DocumentChunk> chunks,
+            List<float[]> vectors, String model, String text, WidgetSettings settings) {
+        documentRepository.requireResumeDatabase();
+        UUID id = storeDocument("profile.md", "profile.md", "md", hash, chunks, vectors, model);
+        documentRepository.saveProfile(hash, text, settings);
+        // Expire previous sessions without deleting messages. V2 requires expiry after creation.
+        jdbcTemplate.update("""
+                UPDATE conversations
+                SET expires_at = GREATEST(clock_timestamp(), created_at + interval '1 microsecond')
+                WHERE expires_at > clock_timestamp()
+                """);
+        return id;
     }
 
     private void validateVector(float[] vector) {

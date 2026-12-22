@@ -2,6 +2,7 @@ package com.swapnil.portfolioai.service;
 
 import com.swapnil.portfolioai.dto.DocumentChunk;
 import com.swapnil.portfolioai.dto.DocumentRecord;
+import com.swapnil.portfolioai.dto.WidgetSettings;
 import com.swapnil.portfolioai.repository.DocumentRepository;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -101,6 +102,27 @@ public class DocumentIngestionService {
         // Extract document text
         String content = loaderService.loadDocument(file);
 
+        return index(source, fileName, fileType, fileHash, content, null);
+    }
+
+    // Owner uploads never use a client-supplied filename or the filesystem.
+    public synchronized IngestionResult publishResume(String text, WidgetSettings settings) {
+        Assert.hasText(text, "Resume text is required");
+        Assert.notNull(settings, "Chatbot settings are required");
+        documentRepository.requireResumeDatabase();
+        String content = text.strip();
+        Assert.isTrue(content.length() <= 20000 && content.indexOf(0) < 0, "Invalid resume");
+        try {
+            String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(content.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            return index("profile.md", "profile.md", "md", hash, content, settings);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    private IngestionResult index(String source, String fileName, String fileType,
+            String fileHash, String content, WidgetSettings settings) {
         // Divide document into overlapping chunks
         List<DocumentChunk> chunks =
                 chunkingService.chunkDocument(source, content);
@@ -113,6 +135,8 @@ public class DocumentIngestionService {
                 && existing.get().fileHash().equals(fileHash)
                 && hasMatchingChunks(existing.get().id(), chunks)) {
 
+            // Save presentation changes without embedding again or expiring chats.
+            if (settings != null) documentRepository.saveProfile(fileHash, content, settings);
             return new IngestionResult(
                     existing.get().id(),
                     source,
@@ -141,7 +165,9 @@ public class DocumentIngestionService {
         }
 
         // Save document and vectors transactionally
-        UUID documentId = storageService.storeDocument(
+        UUID documentId = settings != null
+                ? storageService.replaceResume(fileHash, chunks, vectors, embeddingModel, content, settings)
+                : storageService.storeDocument(
                 source,
                 fileName,
                 fileType,

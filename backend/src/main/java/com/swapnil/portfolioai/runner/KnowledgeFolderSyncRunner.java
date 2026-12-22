@@ -45,8 +45,7 @@ public class KnowledgeFolderSyncRunner implements ApplicationRunner {
     public void run(ApplicationArguments args) throws Exception {
         var result = KnowledgeFolderSync.run(directory, maxFiles,
                 name -> String.valueOf(ingestion.ingestDocument(name).status()),
-                (name, failure) -> log.warn("Knowledge sync failed for {} ({})",
-                        name.replaceAll("[\\p{Cntrl}]", "_"), failure.getClass().getSimpleName()));
+                (name, failure) -> log.warn("Knowledge sync failed ({})", failure.getClass().getSimpleName()));
 
         log.info("Knowledge sync: total={}, inserted={}, updated={}, skipped={}, failed={}",
                 result.total(), result.inserted(), result.updated(), result.skipped(), result.failed());

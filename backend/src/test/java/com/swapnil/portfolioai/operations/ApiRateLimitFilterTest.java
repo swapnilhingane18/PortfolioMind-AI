@@ -16,7 +16,7 @@ class ApiRateLimitFilterTest {
     void resetsAtTheMinuteBoundaryAndBoundsMemory() {
         Clock clock = mock(Clock.class);
         when(clock.instant()).thenReturn(Instant.ofEpochSecond(59));
-        var budget = new MinuteBudget(clock, 2, 1);
+        var budget = new MinuteBudget(clock, 2, 1, 10);
         assertEquals(0, budget.tryAcquire("one"));
         assertEquals(1, budget.tryAcquire("two"));
         assertEquals(0, budget.tryAcquire("one"));
@@ -27,7 +27,7 @@ class ApiRateLimitFilterTest {
 
     @Test
     void simultaneousRequestsShareOneBudget() {
-        var budget = new MinuteBudget(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), 5, 10);
+        var budget = new MinuteBudget(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), 5, 10, 10);
         long allowed = java.util.stream.IntStream.range(0, 100).parallel()
                 .filter(i -> budget.tryAcquire("one") == 0).count();
         assertEquals(5, allowed);
@@ -35,12 +35,26 @@ class ApiRateLimitFilterTest {
 
     @Test
     void rejectsInvalidLimits() {
-        assertThrows(IllegalArgumentException.class, () -> new ApiRateLimitFilter(0));
+        assertThrows(IllegalArgumentException.class, () -> new ApiRateLimitFilter(0, 1));
+        assertThrows(IllegalArgumentException.class, () -> new ApiRateLimitFilter(1, 0));
+    }
+
+    @Test
+    void globalCeilingCountsAcceptedRequestsAndResetsAcrossAllAddresses() {
+        Clock clock = mock(Clock.class);
+        when(clock.instant()).thenReturn(Instant.ofEpochSecond(59));
+        var budget = new MinuteBudget(clock, 1, 100, 2);
+        assertEquals(0, budget.tryAcquire("one"));
+        assertEquals(1, budget.tryAcquire("one"));
+        assertEquals(0, budget.tryAcquire("two"));
+        assertEquals(1, budget.tryAcquire("three"));
+        when(clock.instant()).thenReturn(Instant.ofEpochSecond(60));
+        assertEquals(0, budget.tryAcquire("three"));
     }
 
     @Test
     void limitsPostsAcrossRoutesAndLeavesReadsAndDeletesAlone() throws Exception {
-        var filter = new ApiRateLimitFilter(new MinuteBudget(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), 1, 10));
+        var filter = new ApiRateLimitFilter(new MinuteBudget(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), 1, 10, 10));
         assertEquals(204, call(filter, "POST", "/api/chat", "127.0.0.1").getStatus());
         var denied = call(filter, "POST", "/api/rag/chat", "127.0.0.1");
         assertEquals(429, denied.getStatus());

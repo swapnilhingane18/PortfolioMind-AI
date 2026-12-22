@@ -29,6 +29,12 @@ public class WidgetCorsFilter extends CorsFilter {
         var source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/conversations", policy);
         source.registerCorsConfiguration("/api/conversations/**", policy);
+
+        var branding = new CorsConfiguration();
+        branding.setAllowedOrigins(policy.getAllowedOrigins());
+        branding.setAllowedMethods(List.of("GET"));
+        branding.setMaxAge(600L);
+        source.registerCorsConfiguration("/api/widget/config", branding);
         return source;
     }
 }
