@@ -23,6 +23,6 @@
 ## Phase 5 · Project documentation
 
 - [x] Document setup, architecture, customization, integration, privacy, troubleshooting and limitations. Check instructions against the implementation, local links and Compose configuration.
-- [x] Add contribution and security guides and a proposed MIT license.
-- [ ] Owner to confirm the copyright holder, year and MIT license before adoption.
+- [x] Add contribution and security guides.
+- [x] Adopt the [MIT license](LICENSE) (2026 Swapnil Hingane).
 - [ ] Confirm a private vulnerability reporting channel before public release.
